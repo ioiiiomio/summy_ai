@@ -27,10 +27,34 @@ if [ ! -f "$ENV_FILE" ]; then
   echo "  cp $REPO/deploy/runpod/summyai.env.example $ENV_FILE && nano $ENV_FILE"
   exit 1
 fi
-set -a
-# shellcheck disable=SC1090
-. "$ENV_FILE"
-set +a
+# Read KEY=VALUE lines literally instead of sourcing the file with bash: connection strings contain characters bash
+# would interpret (Neon's "...?sslmode=require&channel_binding=require" would run in the background and never be set).
+# Surrounding single or double quotes are optional and stripped; Windows line endings are tolerated.
+while IFS= read -r line || [ -n "$line" ]; do
+  line="${line%$'\r'}"
+  case "$line" in '' | '#'*) continue ;; esac
+  key="${line%%=*}"
+  val="${line#*=}"
+  key="${key//[[:space:]]/}"
+  if [[ ! "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || [ "$key" = "$line" ]; then
+    echo "skipping malformed line in $ENV_FILE: $key"
+    continue
+  fi
+  if [[ ${#val} -ge 2 && ( ( "$val" == \"*\" ) || ( "$val" == \'*\' ) ) ]]; then
+    val="${val:1:${#val}-2}"
+  fi
+  export "$key=$val"
+done <"$ENV_FILE"
+
+for required in DATABASE_URL REDIS_URL S3_ENDPOINT S3_ACCESS_KEY S3_SECRET_KEY; do
+  if [ -z "${!required:-}" ]; then
+    echo "$required is empty in $ENV_FILE"
+    exit 1
+  fi
+done
+case "$DATABASE_URL" in
+  *localhost* | *127.0.0.1*) echo "DATABASE_URL points at localhost; use the Neon connection string"; exit 1 ;;
+esac
 
 # pod defaults (the env file can override them)
 export PIPELINE_IMPL="${PIPELINE_IMPL:-real}"
