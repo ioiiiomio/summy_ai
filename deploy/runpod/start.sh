@@ -91,6 +91,14 @@ else
 fi
 # shellcheck disable=SC1091
 . "$VENV/bin/activate"
+# RunPod images set HF_HUB_ENABLE_HF_TRANSFER=1; huggingface_hub then refuses to download without the hf_transfer
+# package. Install it (it also makes the ~20 GB of model downloads much faster).
+if [ "${HF_HUB_ENABLE_HF_TRANSFER:-0}" = "1" ] && ! python -c "import hf_transfer" 2>/dev/null; then
+  VIRTUAL_ENV="$VENV" uv pip install -q hf_transfer
+fi
+if [ -z "${HF_TOKEN:-}" ]; then
+  echo "WARNING: HF_TOKEN is empty: the speaker-detection model and a private importance model cannot be downloaded"
+fi
 # faster-whisper (CTranslate2) loads cuDNN / cuBLAS from the NVIDIA wheels installed with torch
 SITE="$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
 export LD_LIBRARY_PATH="$SITE/nvidia/cudnn/lib:$SITE/nvidia/cublas/lib:${LD_LIBRARY_PATH:-}"
