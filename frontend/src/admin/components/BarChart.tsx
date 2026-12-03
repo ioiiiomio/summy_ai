@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { niceAxis } from '../utils'
+import { fmtDay, niceAxis } from '../utils'
 
 export interface BarDatum {
   /** ISO date YYYY-MM-DD */
@@ -11,8 +11,7 @@ const W = 760
 const H = 240
 const PAD = { l: 40, r: 8, t: 12, b: 30 }
 
-const label = (iso: string, long = false) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(long ? { year: 'numeric' } : {}) })
+const label = (iso: string, long = false) => fmtDay(iso, long)
 
 /** Plain-SVG bar chart: y axis ticks, sparse x labels, hover/focus tooltip, last bar highlighted. */
 export function BarChart({ data, unit = 'jobs' }: { data: BarDatum[]; unit?: string }) {

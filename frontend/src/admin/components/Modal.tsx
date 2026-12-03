@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -7,6 +8,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 export function Modal({
   title, subtitle, onClose, children, maxWidth = 520,
 }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; maxWidth?: number }) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
   const titleId = useId()
@@ -49,7 +51,7 @@ export function Modal({
   return (
     <div className="adm-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="adm-modal" style={{ maxWidth }}>
-        <button type="button" className="adm-modal-x" aria-label="Close dialog" onClick={onClose}>
+        <button type="button" className="adm-modal-x" aria-label={t('admin.common.closeDialog')} onClick={onClose}>
           <X size={20} aria-hidden />
         </button>
         <h2 id={titleId}>{title}</h2>

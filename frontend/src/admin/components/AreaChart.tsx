@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { fmtNum, niceAxis } from '../utils'
+import { fmtDay, fmtNum, niceAxis } from '../utils'
 
 export interface AreaPoint {
   /** YYYY-MM-DD */
@@ -11,11 +11,7 @@ const W = 640
 const H = 220
 const PAD = { top: 12, right: 14, bottom: 30, left: 40 }
 
-/** "2026-11-27" -> "Nov 27" (parsed as a calendar day, not as UTC midnight) */
-function dayLabel(date: string): string {
-  const [y, m, d] = date.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
+const dayLabel = (date: string) => fmtDay(date)
 
 /** Smooth line through the points (Catmull-Rom converted to cubic Béziers), never overshooting below the axis. */
 function smoothPath(pts: { x: number; y: number }[], floor: number): string {

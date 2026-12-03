@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { adminError, keys, revokeSubscription } from '../adminApi'
 import { fmtDate } from '../utils'
 import type { PlanTarget } from './ChangePlanModal'
@@ -15,6 +16,7 @@ export function RevokePlanModal({
   expiresAt: string | null
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   const id = useId()
   const [note, setNote] = useState('')
@@ -29,10 +31,12 @@ export function RevokePlanModal({
   })
 
   return (
-    <Modal title={`Revoke ${planName}?`} onClose={onClose} maxWidth={480}>
+    <Modal title={t('admin.revoke.title', { plan: planName })} onClose={onClose} maxWidth={480}>
       <p className="muted adm-modal-sub">
-        {who} loses {planName} immediately{expiresAt ? ` (it was valid until ${fmtDate(expiresAt)})` : ''} and moves to the Free plan.
-        Their recordings stay; Free limits apply to new uploads.
+        {expiresAt
+          ? t('admin.revoke.bodyUntil', { who, plan: planName, date: fmtDate(expiresAt) })
+          : t('admin.revoke.body', { who, plan: planName })}{' '}
+        {t('admin.revoke.keep')}
       </p>
       <form
         onSubmit={(e) => {
@@ -41,20 +45,20 @@ export function RevokePlanModal({
         }}
       >
         <div className="field" style={{ marginTop: 16 }}>
-          <label htmlFor={`${id}-note`}>Reason <span className="faint">(optional)</span></label>
+          <label htmlFor={`${id}-note`}>{t('admin.revoke.reason')} <span className="faint">{t('admin.common.optional')}</span></label>
           <textarea
             id={`${id}-note`} className="textarea" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)}
-            placeholder="E.g., trial ended, account shared, refund."
+            placeholder={t('admin.revoke.reasonPlaceholder')}
           />
-          <span className="faint" style={{ fontSize: 13 }}>Saved in the subscription history and the activity log.</span>
+          <span className="faint" style={{ fontSize: 13 }}>{t('admin.revoke.saved')}</span>
         </div>
 
         {revoke.isError && <p className="alert alert-danger" role="alert" style={{ marginTop: 14 }}>{adminError(revoke.error)}</p>}
 
         <div className="adm-modal-actions">
-          <button type="button" className="btn" onClick={onClose} disabled={revoke.isPending}>Cancel</button>
+          <button type="button" className="btn" onClick={onClose} disabled={revoke.isPending}>{t('admin.common.cancel')}</button>
           <button type="submit" className="btn adm-btn-danger-solid" disabled={revoke.isPending} data-autofocus>
-            {revoke.isPending ? 'Revoking…' : `Revoke ${planName}`}
+            {revoke.isPending ? t('admin.revoke.revoking') : t('admin.revoke.confirm', { plan: planName })}
           </button>
         </div>
       </form>

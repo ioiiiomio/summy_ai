@@ -1,19 +1,22 @@
 import { ArrowLeft, ChevronDown, FileText, House, Layers, LogOut, Search, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 import { Logo } from '../ui/Logo'
 import { Avatar } from './components/Avatar'
 import './admin.css'
 
 const NAV = [
-  { to: '/admin', label: 'Dashboard', icon: House, end: true },
-  { to: '/admin/users', label: 'Users', icon: Users, end: false },
-  { to: '/admin/subscriptions', label: 'Subscriptions', icon: Layers, end: false },
-  { to: '/admin/jobs', label: 'Jobs', icon: FileText, end: false },
-]
+  { to: '/admin', key: 'dashboard', icon: House, end: true },
+  { to: '/admin/users', key: 'users', icon: Users, end: false },
+  { to: '/admin/subscriptions', key: 'subscriptions', icon: Layers, end: false },
+  { to: '/admin/jobs', key: 'jobs', icon: FileText, end: false },
+] as const
 
 export default function AdminLayout() {
+  const { t, i18n } = useTranslation()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const searchRef = useRef<HTMLInputElement>(null)
@@ -22,7 +25,10 @@ export default function AdminLayout() {
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
   useEffect(() => {
-    document.title = 'SummyAI Admin'
+    document.title = t('admin.layout.docTitle')
+  }, [t, i18n.language])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
@@ -63,17 +69,17 @@ export default function AdminLayout() {
   return (
     <div className="adm-shell">
       <aside className="adm-side">
-        <Link to="/admin" className="adm-logo" aria-label="SummyAI admin home"><Logo size={30} /></Link>
-        <nav aria-label="Admin" className="adm-nav">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
+        <Link to="/admin" className="adm-logo" aria-label={t('admin.nav.home')}><Logo size={30} /></Link>
+        <nav aria-label={t('admin.nav.label')} className="adm-nav">
+          {NAV.map(({ to, key, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end}>
               <Icon size={20} aria-hidden />
-              {label}
+              {t(`admin.nav.${key}`)}
             </NavLink>
           ))}
         </nav>
         <div className="spacer" />
-        <Link to="/" className="adm-back"><ArrowLeft size={18} aria-hidden />Back to app</Link>
+        <Link to="/" className="adm-back"><ArrowLeft size={18} aria-hidden />{t('admin.nav.back')}</Link>
       </aside>
 
       <div className="adm-main">
@@ -82,28 +88,29 @@ export default function AdminLayout() {
             <Search size={18} aria-hidden />
             <input
               ref={searchRef} type="search" value={term} onChange={(e) => setTerm(e.target.value)}
-              placeholder="Search user by email…" aria-label="Search user by email"
+              placeholder={t('admin.layout.searchPlaceholder')} aria-label={t('admin.layout.searchLabel')}
             />
             <kbd aria-hidden>{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
           </form>
           <div className="spacer" />
+          <LanguageSwitcher />
           <div className="adm-user">
             <button
               type="button" className="adm-user-btn" aria-haspopup="menu" aria-expanded={menuOpen}
               onClick={() => setMenuOpen((o) => !o)}
             >
               <Avatar name={user?.name} email={user?.email} size={34} />
-              <span>{user?.name || 'Admin'}</span>
+              <span>{user?.name || t('admin.layout.adminFallback')}</span>
               <ChevronDown size={16} aria-hidden />
             </button>
             {menuOpen && (
               <div className="adm-user-menu" role="menu">
                 <div className="adm-user-meta"><strong>{user?.name}</strong><span className="muted">{user?.email}</span></div>
                 <Link to="/" role="menuitem" className="adm-menu-item" onClick={() => setMenuOpen(false)}>
-                  <ArrowLeft size={16} aria-hidden />Back to app
+                  <ArrowLeft size={16} aria-hidden />{t('admin.nav.back')}
                 </Link>
                 <button type="button" role="menuitem" className="adm-menu-item" onClick={() => void doLogout()}>
-                  <LogOut size={16} aria-hidden />Log out
+                  <LogOut size={16} aria-hidden />{t('admin.layout.logout')}
                 </button>
               </div>
             )}

@@ -1,4 +1,5 @@
 import { api, ApiError, qs, type Schemas } from '../api/http'
+import i18n from '../i18n'
 
 export type AdminStats = Schemas['AdminStats']
 export type Plan = Schemas['PlanOut']
@@ -14,10 +15,17 @@ export type ActivityPage = Schemas['Page_ActivityOut_']
 
 export const PAGE_SIZE = 10
 
-/** Readable message for the admin UI (English only; the server's messages are already readable). */
+/**
+ * Readable message for the admin UI in the current language: known error codes come from `errors.*`.
+ * For unexpected server errors the server's own message is kept: it is more useful to an admin than a generic text.
+ */
 export function adminError(err: unknown): string {
-  if (err instanceof ApiError) return err.code === 'network_error' ? 'Network error. Check your connection.' : err.message
-  return 'Something went wrong.'
+  const t = i18n.t.bind(i18n)
+  if (!(err instanceof ApiError)) return t('errors.internal_error')
+  if (err.code === 'network_error') return t('errors.network_error')
+  if (err.code === 'internal_error' || err.code === 'http_error') return err.message || t(`errors.${err.code}`)
+  const details = (err.details ?? {}) as Record<string, unknown>
+  return t(`errors.${err.code}`, { defaultValue: err.message || t('errors.internal_error'), ...details })
 }
 
 export const keys = {

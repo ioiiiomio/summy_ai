@@ -1,10 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import i18n from '../../i18n'
 import {
   deriveSubscriptionStatus, describeActivity, dateInputValue, endOfDayISO, fmtDuration, fmtProcessing, initials,
   isFutureDay, niceAxis, pageWindow, timeAgo, avatarColor,
 } from '../utils'
 
 const NOW = new Date('2026-11-29T12:00:00Z').getTime()
+
+beforeAll(async () => {
+  await i18n.changeLanguage('en')
+})
 const days = (n: number) => new Date(NOW + n * 86_400_000).toISOString()
 
 describe('deriveSubscriptionStatus', () => {

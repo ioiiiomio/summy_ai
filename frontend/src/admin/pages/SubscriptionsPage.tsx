@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { CalendarClock, CircleMinus, Crown, Eye, Layers, Search } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { adminError, fetchPlans, fetchSubscriptions, keys, PAGE_SIZE, type Subscription } from '../adminApi'
 import { Avatar } from '../components/Avatar'
@@ -14,6 +15,7 @@ import { useParam, usePage, useSearchInput } from '../hooks'
 import { fmtDate } from '../utils'
 
 export default function SubscriptionsPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchInput, setSearchInput] = useSearchInput('q')
   const [q] = useParam('q')
@@ -38,8 +40,8 @@ export default function SubscriptionsPage() {
     <>
       <div className="adm-page-head">
         <div>
-          <h1>Subscriptions</h1>
-          <p className="muted">Manage user plans and subscription status.</p>
+          <h1>{t('admin.subs.title')}</h1>
+          <p className="muted">{t('admin.subs.subtitle')}</p>
         </div>
       </div>
 
@@ -48,30 +50,30 @@ export default function SubscriptionsPage() {
           <Search size={18} aria-hidden />
           <input
             type="search" value={searchInput} onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search by name or email…" aria-label="Search subscriptions by user"
+            placeholder={t('admin.common.searchNameEmail')} aria-label={t('admin.subs.searchLabel')}
           />
         </div>
         <label className="adm-filter">
-          <span>Plan:</span>
-          <select value={plan} onChange={(e) => setPlan(e.target.value)} aria-label="Filter by plan">
-            <option value="">All</option>
+          <span>{t('admin.common.planFilter')}</span>
+          <select value={plan} onChange={(e) => setPlan(e.target.value)} aria-label={t('admin.common.filterPlan')}>
+            <option value="">{t('admin.common.all')}</option>
             {plans.data?.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
           </select>
         </label>
         <label className="adm-filter">
-          <span>Status:</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
-            <option value="">All</option>
-            <option value="active">Active</option>
-            <option value="expired">Expired</option>
-            <option value="cancelled">Cancelled</option>
+          <span>{t('admin.common.statusFilter')}</span>
+          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t('admin.common.filterStatus')}>
+            <option value="">{t('admin.common.all')}</option>
+            <option value="active">{t('admin.status.active')}</option>
+            <option value="expired">{t('admin.status.expired')}</option>
+            <option value="cancelled">{t('admin.status.cancelled')}</option>
           </select>
         </label>
         <button
           type="button" className={`adm-chip${expiringDays ? ' is-on' : ''}`} aria-pressed={!!expiringDays}
           onClick={() => setExpiring(expiringDays ? '' : '7')}
         >
-          <CalendarClock size={18} aria-hidden />Expiring in 7 days
+          <CalendarClock size={18} aria-hidden />{t('admin.subs.expiringChip')}
         </button>
       </div>
 
@@ -81,7 +83,7 @@ export default function SubscriptionsPage() {
         <div className="adm-card"><TableSkeleton rows={7} cols={6} /></div>
       ) : data && data.items.length === 0 ? (
         <div className="adm-card">
-          <EmptyState icon={<Layers size={22} />} title="No subscriptions found" text="Try changing filters or remove them entirely." />
+          <EmptyState icon={<Layers size={22} />} title={t('admin.subs.emptyTitle')} text={t('admin.subs.emptyText')} />
         </div>
       ) : data ? (
         <>
@@ -89,8 +91,10 @@ export default function SubscriptionsPage() {
             <table className="table adm-table">
               <thead>
                 <tr>
-                  <th scope="col">User</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Started</th>
-                  <th scope="col">Expires</th><th scope="col">Assigned by</th><th scope="col"><span className="sr-only">Actions</span></th>
+                  <th scope="col">{t('admin.subs.col.user')}</th><th scope="col">{t('admin.subs.col.plan')}</th>
+                  <th scope="col">{t('admin.subs.col.status')}</th><th scope="col">{t('admin.subs.col.started')}</th>
+                  <th scope="col">{t('admin.subs.col.expires')}</th><th scope="col">{t('admin.subs.col.assignedBy')}</th>
+                  <th scope="col"><span className="sr-only">{t('admin.common.actions')}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -104,18 +108,18 @@ export default function SubscriptionsPage() {
                     </td>
                     <td><PlanBadge plan={s.plan} /></td>
                     <td><SubStatusBadge sub={s} /></td>
-                    <td>{fmtDate(s.started_at)}</td>
-                    <td>{fmtDate(s.expires_at)}</td>
+                    <td className="adm-nowrap">{fmtDate(s.started_at)}</td>
+                    <td className="adm-nowrap">{fmtDate(s.expires_at)}</td>
                     <td>{s.assigned_by_email ?? '—'}</td>
                     <td>
                       <RowMenu
-                        label={`Actions for ${s.user_name ?? s.user_email}`}
+                        label={t('admin.common.actionsFor', { name: s.user_name ?? s.user_email })}
                         items={[
-                          { label: 'View user', icon: <Eye size={16} />, onSelect: () => navigate(`/admin/users/${s.user_id}`) },
-                          { label: 'Change plan', icon: <Crown size={16} />, onSelect: () => setTarget(s) },
+                          { label: t('admin.subs.menu.viewUser'), icon: <Eye size={16} />, onSelect: () => navigate(`/admin/users/${s.user_id}`) },
+                          { label: t('admin.subs.menu.changePlan'), icon: <Crown size={16} />, onSelect: () => setTarget(s) },
                           // only the subscription that is in force right now can be revoked
                           ...(s.status === 'active' && s.plan.code !== 'free'
-                            ? [{ label: 'Revoke', icon: <CircleMinus size={16} />, danger: true, onSelect: () => setRevoking(s) }]
+                            ? [{ label: t('admin.subs.menu.revoke'), icon: <CircleMinus size={16} />, danger: true, onSelect: () => setRevoking(s) }]
                             : []),
                         ]}
                       />

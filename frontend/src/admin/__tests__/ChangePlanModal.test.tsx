@@ -65,7 +65,8 @@ describe('ChangePlanModal', () => {
     const { onClose } = setup(() => ({ status: 422, body: { code: 'invalid_expiry', message: 'Server says the date is bad.' } }))
     await user.click(await screen.findByRole('radio', { name: /Pro/ }))
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Server says the date is bad.')
+    // known error codes are shown in the UI language, not as the server's English text
+    expect(await screen.findByRole('alert')).toHaveTextContent('The expiry date must be in the future.')
     expect(onClose).not.toHaveBeenCalled()
   })
 

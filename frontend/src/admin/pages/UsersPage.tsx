@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban, CircleMinus, Crown, Eye, Search, ShieldCheck, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { adminError, fetchPlans, fetchUsers, keys, PAGE_SIZE, patchUser, type UserRow } from '../adminApi'
 import { AddUserModal } from '../components/AddUserModal'
@@ -16,6 +17,7 @@ import { useParam, usePage, useSearchInput } from '../hooks'
 import { fmtDate, fmtNum, lastActive } from '../utils'
 
 export default function UsersPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [searchInput, setSearchInput] = useSearchInput('q')
@@ -51,8 +53,8 @@ export default function UsersPage() {
     <>
       <div className="adm-page-head">
         <div>
-          <h1>Users {data && <span className="adm-count">{fmtNum(data.total)}</span>}</h1>
-          <p className="muted">Manage user accounts, plans and activity.</p>
+          <h1>{t('admin.users.title')} {data && <span className="adm-count">{fmtNum(data.total)}</span>}</h1>
+          <p className="muted">{t('admin.users.subtitle')}</p>
         </div>
       </div>
 
@@ -61,27 +63,27 @@ export default function UsersPage() {
           <Search size={18} aria-hidden />
           <input
             type="search" value={searchInput} onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search by name or email…" aria-label="Search users by name or email"
+            placeholder={t('admin.common.searchNameEmail')} aria-label={t('admin.users.searchLabel')}
           />
         </div>
         <label className="adm-filter">
-          <span>Plan:</span>
-          <select value={plan} onChange={(e) => setPlan(e.target.value)} aria-label="Filter by plan">
-            <option value="">All</option>
+          <span>{t('admin.common.planFilter')}</span>
+          <select value={plan} onChange={(e) => setPlan(e.target.value)} aria-label={t('admin.common.filterPlan')}>
+            <option value="">{t('admin.common.all')}</option>
             {plans.data?.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
           </select>
         </label>
         <label className="adm-filter">
-          <span>Status:</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
-            <option value="">All</option>
-            <option value="active">Active</option>
-            <option value="blocked">Blocked</option>
+          <span>{t('admin.common.statusFilter')}</span>
+          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t('admin.common.filterStatus')}>
+            <option value="">{t('admin.common.all')}</option>
+            <option value="active">{t('admin.status.active')}</option>
+            <option value="blocked">{t('admin.status.blocked')}</option>
           </select>
         </label>
         <div className="spacer" />
         <button type="button" className="btn btn-lime" onClick={() => setAdding(true)}>
-          <UserPlus size={18} aria-hidden />Add user
+          <UserPlus size={18} aria-hidden />{t('admin.users.add')}
         </button>
       </div>
 
@@ -92,8 +94,8 @@ export default function UsersPage() {
       ) : data && data.items.length === 0 ? (
         <div className="adm-card">
           <EmptyState
-            icon={<Users size={22} />} title="No users found"
-            text={filtered ? 'Try changing the filters or the search.' : 'Users appear here after they sign up.'}
+            icon={<Users size={22} />} title={t('admin.users.emptyTitle')}
+            text={filtered ? t('admin.common.tryFilters') : t('admin.users.emptyNew')}
           />
         </div>
       ) : data ? (
@@ -102,9 +104,10 @@ export default function UsersPage() {
             <table className="table adm-table">
               <thead>
                 <tr>
-                  <th scope="col">User</th><th scope="col">Plan</th><th scope="col">Status</th>
-                  <th scope="col">Minutes (this month)</th><th scope="col">Jobs</th><th scope="col">Last active</th>
-                  <th scope="col">Signup date</th><th scope="col"><span className="sr-only">Actions</span></th>
+                  <th scope="col">{t('admin.users.col.user')}</th><th scope="col">{t('admin.users.col.plan')}</th>
+                  <th scope="col">{t('admin.users.col.status')}</th><th scope="col">{t('admin.users.col.minutes')}</th>
+                  <th scope="col">{t('admin.users.col.jobs')}</th><th scope="col">{t('admin.users.col.lastActive')}</th>
+                  <th scope="col">{t('admin.users.col.signup')}</th><th scope="col"><span className="sr-only">{t('admin.common.actions')}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -116,7 +119,7 @@ export default function UsersPage() {
                         <Link to={`/admin/users/${u.id}`} className="adm-person" onClick={(e) => e.stopPropagation()}>
                           <Avatar name={u.name} email={u.email} />
                           <span>
-                            <strong>{u.name}{u.role === 'admin' && <span className="adm-role-tag">admin</span>}</strong>
+                            <strong>{u.name}{u.role === 'admin' && <span className="adm-role-tag">{t('admin.roles.adminTag')}</span>}</strong>
                             <small className="muted">{u.email}</small>
                           </span>
                         </Link>
@@ -125,8 +128,8 @@ export default function UsersPage() {
                       <td><UserStatusBadge status={u.status} /></td>
                       <td>
                         <div className="adm-usage">
-                          <span>{fmtNum(u.minutes_used)} / {fmtNum(u.plan.monthly_minutes)} min</span>
-                          <div className={`adm-bar-track${pct >= 90 ? ' is-high' : ''}`} role="progressbar" aria-label="Monthly usage"
+                          <span>{t('admin.common.minOf', { used: fmtNum(u.minutes_used), total: fmtNum(u.plan.monthly_minutes) })}</span>
+                          <div className={`adm-bar-track${pct >= 90 ? ' is-high' : ''}`} role="progressbar" aria-label={t('admin.common.monthlyUsage')}
                             aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
                             <span style={{ width: `${pct}%` }} />
                           </div>
@@ -137,16 +140,16 @@ export default function UsersPage() {
                       <td className="muted">{fmtDate(u.created_at)}</td>
                       <td>
                         <RowMenu
-                          label={`Actions for ${u.name}`}
+                          label={t('admin.common.actionsFor', { name: u.name })}
                           items={[
-                            { label: 'View', icon: <Eye size={16} />, onSelect: () => navigate(`/admin/users/${u.id}`) },
-                            { label: 'Change plan', icon: <Crown size={16} />, onSelect: () => setPlanUser(u) },
+                            { label: t('admin.users.menu.view'), icon: <Eye size={16} />, onSelect: () => navigate(`/admin/users/${u.id}`) },
+                            { label: t('admin.users.menu.changePlan'), icon: <Crown size={16} />, onSelect: () => setPlanUser(u) },
                             ...(u.plan.code !== 'free'
-                              ? [{ label: `Revoke ${u.plan.name}`, icon: <CircleMinus size={16} />, danger: true, onSelect: () => setRevokeUser(u) }]
+                              ? [{ label: t('admin.users.menu.revoke', { plan: u.plan.name }), icon: <CircleMinus size={16} />, danger: true, onSelect: () => setRevokeUser(u) }]
                               : []),
                             u.status === 'blocked'
-                              ? { label: 'Unblock', icon: <ShieldCheck size={16} />, onSelect: () => setBlockUser(u) }
-                              : { label: 'Block', icon: <Ban size={16} />, danger: true, onSelect: () => setBlockUser(u) },
+                              ? { label: t('admin.users.menu.unblock'), icon: <ShieldCheck size={16} />, onSelect: () => setBlockUser(u) }
+                              : { label: t('admin.users.menu.block'), icon: <Ban size={16} />, danger: true, onSelect: () => setBlockUser(u) },
                           ]}
                         />
                       </td>
@@ -169,13 +172,9 @@ export default function UsersPage() {
       )}
       {blockUser && (
         <ConfirmDialog
-          title={blockUser.status === 'blocked' ? 'Unblock user?' : 'Block user?'}
-          message={
-            blockUser.status === 'blocked'
-              ? `${blockUser.name} will be able to log in and use the service again.`
-              : `${blockUser.name} will be unable to log in or use the service until unblocked.`
-          }
-          confirmLabel={blockUser.status === 'blocked' ? 'Unblock' : 'Block user'}
+          title={t(blockUser.status === 'blocked' ? 'admin.users.unblockTitle' : 'admin.users.blockTitle')}
+          message={t(blockUser.status === 'blocked' ? 'admin.users.unblockMessage' : 'admin.users.blockMessage', { name: blockUser.name })}
+          confirmLabel={t(blockUser.status === 'blocked' ? 'admin.users.unblockConfirm' : 'admin.users.blockConfirm')}
           danger={blockUser.status !== 'blocked'}
           busy={toggleBlock.isPending}
           error={toggleBlock.isError ? adminError(toggleBlock.error) : null}

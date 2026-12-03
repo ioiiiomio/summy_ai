@@ -63,7 +63,8 @@
     "service_unavailable": "The service is temporarily unavailable. Please try again in a moment.",
     "invalid_upload": "This upload is not valid any more. Please upload the file again.",
     "upload_missing": "The upload did not finish. Please upload the file again.",
-    "upload_already_used": "This file was already submitted."
+    "upload_already_used": "This file was already submitted.",
+    "no_paid_subscription": "This user has no active paid subscription to revoke."
   },
   "landing": {
     "nav": {

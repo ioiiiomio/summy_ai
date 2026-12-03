@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, AudioLines, CloudUpload, FileText, Layers, Mic, Users } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { adminError, fetchJobs, fetchStats, fetchUsers, keys } from '../adminApi'
 import { ActivityIcon } from '../components/ActivityIcon'
@@ -10,11 +11,7 @@ import { JobStatusBadge, ModeBadge, PlanBadge } from '../components/Badges'
 import { Donut } from '../components/Donut'
 import { Kpi } from '../components/Kpi'
 import { EmptyState, ErrorState } from '../components/States'
-import { daysUntil, describeActivity, fmtDate, fmtDuration, fmtNum, timeAgo } from '../utils'
-
-/** "Dec 3, 14:26" */
-const fmtStamp = (iso: string) =>
-  new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+import { daysUntil, describeActivity, fmtDate, fmtDuration, fmtNum, fmtStamp, timeAgo } from '../utils'
 
 /** Paid plans in indigo shades, Free in a light lavender (as in the design). */
 const PLAN_COLORS = ['#5b57f5', '#8f8cf8', '#38bdf8', '#f5a524']
@@ -22,6 +19,7 @@ const FREE_COLOR = '#dcdcfb'
 const RANGES = [7, 30] as const
 
 export default function DashboardPage() {
+  const { t } = useTranslation()
   const q = useQuery({ queryKey: keys.stats, queryFn: fetchStats, refetchInterval: 30_000 })
   const jobs = useQuery({ queryKey: [...keys.all, 'dashboard', 'jobs'], queryFn: () => fetchJobs({ size: 5 }), refetchInterval: 30_000 })
   const users = useQuery({ queryKey: [...keys.all, 'dashboard', 'users'], queryFn: () => fetchUsers({ size: 5 }) })
@@ -39,8 +37,8 @@ export default function DashboardPage() {
     <>
       <div className="adm-page-head">
         <div>
-          <span className="adm-eyebrow">Admin</span>
-          <h1>Dashboard</h1>
+          <span className="adm-eyebrow">{t('admin.common.eyebrow')}</span>
+          <h1>{t('admin.dashboard.title')}</h1>
         </div>
       </div>
 
@@ -48,15 +46,15 @@ export default function DashboardPage() {
 
       {!q.isError && (
         <>
-          <section className="adm-kpis" aria-label="Key figures">
+          <section className="adm-kpis" aria-label={t('admin.dashboard.kpis')}>
             {!s ? (
               Array.from({ length: 4 }, (_, i) => <div key={i} className="adm-card"><span className="skeleton" style={{ height: 64 }} /></div>)
             ) : (
               <>
-                <Kpi icon={<CloudUpload size={26} />} label="Total uploads" value={fmtNum(s.total_jobs ?? 0)} trend={s.trends?.uploads} />
-                <Kpi icon={<Users size={26} />} label="Total users" value={fmtNum(s.total_users)} trend={s.trends?.users} />
-                <Kpi icon={<Layers size={26} />} label="Pro subscribers" value={fmtNum(s.paid_subscribers ?? 0)} trend={s.trends?.paid_subscribers} />
-                <Kpi icon={<FileText size={26} />} label="Completed jobs" value={fmtNum(s.completed_jobs ?? 0)} trend={s.trends?.completed_jobs} />
+                <Kpi icon={<CloudUpload size={26} />} label={t('admin.dashboard.totalUploads')} value={fmtNum(s.total_jobs ?? 0)} trend={s.trends?.uploads} />
+                <Kpi icon={<Users size={26} />} label={t('admin.dashboard.totalUsers')} value={fmtNum(s.total_users)} trend={s.trends?.users} />
+                <Kpi icon={<Layers size={26} />} label={t('admin.dashboard.proSubscribers')} value={fmtNum(s.paid_subscribers ?? 0)} trend={s.trends?.paid_subscribers} />
+                <Kpi icon={<FileText size={26} />} label={t('admin.dashboard.completedJobs')} value={fmtNum(s.completed_jobs ?? 0)} trend={s.trends?.completed_jobs} />
               </>
             )}
           </section>
@@ -65,28 +63,30 @@ export default function DashboardPage() {
             <section className="adm-card" aria-labelledby="up">
               <div className="adm-card-head">
                 <div>
-                  <h2 id="up">Uploads</h2>
-                  <span className="muted">Number of files uploaded{s ? ` · ${fmtNum(rangeTotal)} in ${range} days` : ''}</span>
+                  <h2 id="up">{t('admin.dashboard.uploads')}</h2>
+                  <span className="muted">
+                    {t('admin.dashboard.uploadsSub')}{s ? ` · ${t('admin.dashboard.inDays', { total: fmtNum(rangeTotal), count: range })}` : ''}
+                  </span>
                 </div>
                 <div className="spacer" />
-                <label className="sr-only" htmlFor="up-range">Period</label>
+                <label className="sr-only" htmlFor="up-range">{t('admin.dashboard.period')}</label>
                 <select id="up-range" className="select adm-range" value={range} onChange={(e) => setRange(Number(e.target.value) as 7 | 30)}>
-                  {RANGES.map((r) => <option key={r} value={r}>Last {r} days</option>)}
+                  {RANGES.map((r) => <option key={r} value={r}>{t('admin.dashboard.lastDays', { count: r })}</option>)}
                 </select>
               </div>
-              {s ? <AreaChart data={days} label={`Uploads per day, last ${range} days`} /> : <span className="skeleton" style={{ height: 220 }} />}
+              {s ? <AreaChart data={days} label={t('admin.dashboard.chartLabel', { count: range })} /> : <span className="skeleton" style={{ height: 220 }} />}
             </section>
 
             <section className="adm-card" aria-labelledby="subs">
               <div className="adm-card-head">
                 <div>
-                  <h2 id="subs">Subscriptions</h2>
-                  <span className="muted">User distribution by plan</span>
+                  <h2 id="subs">{t('admin.dashboard.subscriptions')}</h2>
+                  <span className="muted">{t('admin.dashboard.subscriptionsSub')}</span>
                 </div>
               </div>
               {s ? (
                 <div className="adm-plan-split">
-                  <Donut centerLabel="Users" segments={plans.map((p) => ({ label: p.name, value: p.count, color: planColor.get(p.plan)! }))} />
+                  <Donut centerLabel={t('admin.dashboard.donutCenter')} segments={plans.map((p) => ({ label: p.name, value: p.count, color: planColor.get(p.plan)! }))} />
                   <ul className="adm-legend">
                     {plans.map((p) => (
                       <li key={p.plan}>
@@ -105,22 +105,23 @@ export default function DashboardPage() {
             <section className="adm-card" aria-labelledby="rj">
               <div className="adm-card-head">
                 <div>
-                  <h2 id="rj">Recent jobs</h2>
-                  <span className="muted">Latest transcription and summarization tasks</span>
+                  <h2 id="rj">{t('admin.dashboard.recentJobs')}</h2>
+                  <span className="muted">{t('admin.dashboard.recentJobsSub')}</span>
                 </div>
                 <div className="spacer" />
-                <Link to="/admin/jobs" className="adm-link-arrow">View all<ArrowRight size={16} aria-hidden /></Link>
+                <Link to="/admin/jobs" className="adm-link-arrow">{t('admin.common.viewAll')}<ArrowRight size={16} aria-hidden /></Link>
               </div>
               {jobs.isError ? <ErrorState message={adminError(jobs.error)} onRetry={() => void jobs.refetch()} />
                 : !jobs.data ? <span className="skeleton" style={{ height: 180 }} />
-                : jobs.data.items.length === 0 ? <EmptyState icon={<Mic size={22} />} title="No jobs yet" />
+                : jobs.data.items.length === 0 ? <EmptyState icon={<Mic size={22} />} title={t('admin.dashboard.noJobs')} />
                 : (
                   <div className="table-wrap adm-flat">
                     <table className="table adm-dash-table">
                       <thead>
                         <tr>
-                          <th scope="col">File name</th><th scope="col" className="adm-col-user">User</th><th scope="col">Type</th>
-                          <th scope="col">Duration</th><th scope="col">Status</th><th scope="col">Created at</th>
+                          <th scope="col">{t('admin.dashboard.col.file')}</th><th scope="col" className="adm-col-user">{t('admin.dashboard.col.user')}</th>
+                          <th scope="col">{t('admin.dashboard.col.type')}</th><th scope="col">{t('admin.dashboard.col.duration')}</th>
+                          <th scope="col">{t('admin.dashboard.col.status')}</th><th scope="col">{t('admin.dashboard.col.created')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -152,15 +153,15 @@ export default function DashboardPage() {
             <section className="adm-card" aria-labelledby="nu">
               <div className="adm-card-head">
                 <div>
-                  <h2 id="nu">New users</h2>
-                  <span className="muted">Recently registered accounts</span>
+                  <h2 id="nu">{t('admin.dashboard.newUsers')}</h2>
+                  <span className="muted">{t('admin.dashboard.newUsersSub')}</span>
                 </div>
                 <div className="spacer" />
-                <Link to="/admin/users" className="adm-link-arrow">View all<ArrowRight size={16} aria-hidden /></Link>
+                <Link to="/admin/users" className="adm-link-arrow">{t('admin.common.viewAll')}<ArrowRight size={16} aria-hidden /></Link>
               </div>
               {users.isError ? <ErrorState message={adminError(users.error)} onRetry={() => void users.refetch()} />
                 : !users.data ? <span className="skeleton" style={{ height: 180 }} />
-                : users.data.items.length === 0 ? <EmptyState icon={<Users size={22} />} title="No users yet" />
+                : users.data.items.length === 0 ? <EmptyState icon={<Users size={22} />} title={t('admin.dashboard.noUsers')} />
                 : (
                   <ul className="adm-new-users">
                     {users.data.items.map((u) => (
@@ -180,10 +181,10 @@ export default function DashboardPage() {
             <section className="adm-card" aria-labelledby="ra">
               <div className="adm-card-head">
                 <span className="adm-card-icon" aria-hidden><AudioLines size={20} /></span>
-                <h2 id="ra">Recent activity</h2>
+                <h2 id="ra">{t('admin.dashboard.recentActivity')}</h2>
               </div>
               {!s ? <span className="skeleton" style={{ height: 200 }} /> : s.recent_activity.length === 0 ? (
-                <EmptyState icon={<AudioLines size={22} />} title="No activity yet" />
+                <EmptyState icon={<AudioLines size={22} />} title={t('admin.dashboard.noActivity')} />
               ) : (
                 <ul className="adm-activity">
                   {s.recent_activity.map((e) => {
@@ -199,7 +200,7 @@ export default function DashboardPage() {
                             {d.detail ? ` · ${d.detail}` : ''}
                           </span>
                         </div>
-                        <time className="faint" dateTime={e.created_at} title={new Date(e.created_at).toLocaleString()}>{timeAgo(e.created_at)}</time>
+                        <time className="faint" dateTime={e.created_at} title={fmtStamp(e.created_at)}>{timeAgo(e.created_at)}</time>
                       </li>
                     )
                   })}
@@ -210,16 +211,21 @@ export default function DashboardPage() {
             <section className="adm-card" aria-labelledby="exp">
               <div className="adm-card-head">
                 <span className="adm-card-icon" aria-hidden><Layers size={20} /></span>
-                <h2 id="exp">Subscriptions expiring in 7 days</h2>
+                <h2 id="exp">{t('admin.dashboard.expiring')}</h2>
                 <div className="spacer" />
-                <Link to="/admin/subscriptions?expiring=7" className="adm-link-arrow">View all →</Link>
+                <Link to="/admin/subscriptions?expiring=7" className="adm-link-arrow">{t('admin.common.viewAll')}<ArrowRight size={16} aria-hidden /></Link>
               </div>
               {!s ? <span className="skeleton" style={{ height: 200 }} /> : s.expiring_subscriptions.length === 0 ? (
-                <EmptyState icon={<Layers size={22} />} title="Nothing expires this week" />
+                <EmptyState icon={<Layers size={22} />} title={t('admin.dashboard.nothingExpires')} />
               ) : (
                 <div className="table-wrap adm-flat">
                   <table className="table">
-                    <thead><tr><th scope="col">User</th><th scope="col">Plan</th><th scope="col">Expires</th><th scope="col"><span className="sr-only">Days left</span></th></tr></thead>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t('admin.dashboard.col.user')}</th><th scope="col">{t('admin.dashboard.col.plan')}</th>
+                        <th scope="col">{t('admin.dashboard.col.expires')}</th><th scope="col"><span className="sr-only">{t('admin.dashboard.col.daysLeft')}</span></th>
+                      </tr>
+                    </thead>
                     <tbody>
                       {s.expiring_subscriptions.map((x) => {
                         const left = x.expires_at ? daysUntil(x.expires_at) : 0
@@ -233,7 +239,7 @@ export default function DashboardPage() {
                             </td>
                             <td><PlanBadge plan={x.plan} /></td>
                             <td>{fmtDate(x.expires_at)}</td>
-                            <td><span className="adm-badge adm-badge-warning">{left <= 0 ? 'today' : `${left} day${left === 1 ? '' : 's'}`}</span></td>
+                            <td><span className="adm-badge adm-badge-warning">{left <= 0 ? t('admin.dashboard.today') : t('admin.dashboard.daysLeft', { count: left })}</span></td>
                           </tr>
                         )
                       })}

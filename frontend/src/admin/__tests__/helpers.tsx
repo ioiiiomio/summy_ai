@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
+import i18n from '../../i18n'
 
 export const PLANS = [
   { id: 1, code: 'free', name: 'Free', monthly_minutes: 60, max_file_minutes: 30, compare_mode_allowed: false, price: '0.00' },
@@ -27,7 +28,9 @@ export function mockFetch(handler: (url: string, init: RequestInit) => Reply) {
 
 export const urlsOf = (fn: ReturnType<typeof mockFetch>): string[] => fn.mock.calls.map((c) => String(c[0]))
 
-export function renderAdmin(ui: ReactElement, route = '/') {
+/** Renders with QueryClient + MemoryRouter in the given UI language (English by default). */
+export function renderAdmin(ui: ReactElement, route = '/', lang: 'en' | 'ru' | 'kk' = 'en') {
+  void i18n.changeLanguage(lang)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>

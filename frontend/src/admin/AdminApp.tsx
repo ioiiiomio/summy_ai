@@ -6,7 +6,7 @@ import SubscriptionsPage from './pages/SubscriptionsPage'
 import UserDetailPage from './pages/UserDetailPage'
 import UsersPage from './pages/UsersPage'
 
-/** Admin panel (English only). Mounted by App.tsx at /admin/* behind RequireAdmin. */
+/** Admin panel (en / ru / kk, strings in locales/admin.<lang>.json). Mounted by App.tsx at /admin/* behind RequireAdmin. */
 export default function AdminApp() {
   return (
     <Routes>
