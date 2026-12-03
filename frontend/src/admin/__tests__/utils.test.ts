@@ -81,6 +81,12 @@ describe('niceAxis', () => {
 })
 
 describe('describeActivity', () => {
+  it('describes a revoked subscription with the admin and the reason', () => {
+    const d = describeActivity({ type: 'subscription_revoked', meta: { from_plan: 'pro', to_plan: 'free', admin_email: 'admin@summyai.kz', reason: 'trial ended' } })
+    expect(d).toEqual({ kind: 'revoke', title: 'Subscription revoked: pro → free', detail: 'By admin@summyai.kz · Reason: trial ended' })
+    expect(describeActivity({ type: 'subscription_revoked', meta: { from_plan: 'pro', to_plan: 'free' } }).detail).toBe('')
+  })
+
   it('plan_changed shows the transition and the admin', () => {
     const d = describeActivity({ type: 'plan_changed', meta: { from_plan: 'free', to_plan: 'pro', admin_email: 'admin@summyai.kz' } })
     expect(d.kind).toBe('plan')

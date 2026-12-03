@@ -83,7 +83,9 @@ class JobOut(ORM):
 
     id: uuid.UUID
     title: str
-    lang: Lang
+    lang: Lang | Literal["auto"] = Field(description='en | ru | kk; "auto" until the worker has detected the language')
+    # auto-detected jobs only: the detected language's share among en / ru / kk (0-1); null = chosen by the user
+    lang_confidence: float | None = None
     mode: Mode
     threshold: int
     status: JobStatus
@@ -240,6 +242,10 @@ class AssignSubscriptionIn(BaseModel):
     note: str | None = Field(default=None, max_length=1000)
 
 
+class RevokeSubscriptionIn(BaseModel):
+    note: str | None = Field(default=None, max_length=1000, description="reason, shown in the subscription history")
+
+
 class DayCount(BaseModel):
     date: str
     count: int
@@ -249,6 +255,16 @@ class PlanCount(BaseModel):
     plan: str
     name: str
     count: int
+
+
+class StatTrends(BaseModel):
+    """Growth of each total over the last 30 days, in percent: (now - 30 days ago) / 30 days ago * 100.
+    null when the total 30 days ago was 0 (growth from nothing has no percentage)."""
+
+    uploads: float | None = None
+    users: float | None = None
+    paid_subscribers: float | None = None
+    completed_jobs: float | None = None
 
 
 class AdminStats(BaseModel):
@@ -265,6 +281,11 @@ class AdminStats(BaseModel):
     users_per_plan: list[PlanCount]
     recent_activity: list[ActivityOut]
     expiring_subscriptions: list[SubscriptionOut]
+    # dashboard totals (all time) and their 30-day trends
+    total_jobs: int = 0
+    completed_jobs: int = 0
+    paid_subscribers: int = Field(default=0, description="users whose active subscription is not the free plan")
+    trends: StatTrends = Field(default_factory=StatTrends)
 
 
 class HealthOut(BaseModel):

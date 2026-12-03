@@ -21,6 +21,8 @@ from api.schemas import (
     Page,
     PlanCount,
     PlanOut,
+    RevokeSubscriptionIn,
+    StatTrends,
     SubscriptionOut,
 )
 from core.db import get_db
@@ -28,7 +30,7 @@ from core.errors import AppError
 from models import ActivityEvent, Job, Plan, Subscription, User
 from models.types import utcnow
 from services.activity import log_event
-from services.plans import assign_plan, expire_due_subscriptions, get_plan, month_start
+from services.plans import assign_plan, expire_due_subscriptions, get_plan, month_start, revoke_plan
 from services.users import create_user
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
@@ -155,8 +157,30 @@ def stats(db: Session = Depends(get_db)):
         ).order_by(Subscription.expires_at).limit(10)
     ).unique().all()
     recent = db.scalars(select(ActivityEvent).order_by(ActivityEvent.created_at.desc(), ActivityEvent.id.desc()).limit(8)).unique().all()
+
+    # dashboard totals and how much each grew in the last 30 days
+    month_ago = now - timedelta(days=30)
+    total_users = db.scalar(select(func.count()).select_from(User)) or 0
+    users_then = db.scalar(select(func.count()).select_from(User).where(User.created_at < month_ago)) or 0
+    total_jobs = db.scalar(select(func.count()).select_from(Job)) or 0
+    jobs_then = db.scalar(select(func.count()).select_from(Job).where(Job.created_at < month_ago)) or 0
+    completed = db.scalar(select(func.count()).select_from(Job).where(Job.status == "done")) or 0
+    completed_then = db.scalar(
+        select(func.count()).select_from(Job)
+        .where(Job.status == "done", func.coalesce(Job.finished_at, Job.created_at) < month_ago)
+    ) or 0
+    paid_q = select(func.count(func.distinct(Subscription.user_id))).join(Plan, Plan.id == Subscription.plan_id).where(Plan.code != "free")
+    paid_now = db.scalar(paid_q.where(Subscription.status == "active")) or 0
+    # paid 30 days ago: a paid subscription had started and not yet ended (cancelled/expired ones keep their end time)
+    paid_then = db.scalar(paid_q.where(
+        Subscription.started_at <= month_ago, or_(Subscription.expires_at.is_(None), Subscription.expires_at > month_ago),
+    )) or 0
+
+    def growth(current: int, before: int) -> float | None:
+        return round((current - before) / before * 100, 1) if before else None
+
     return AdminStats(
-        total_users=db.scalar(select(func.count()).select_from(User)) or 0,
+        total_users=total_users,
         active_users_7d=active_users(7), active_users_30d=active_users(30),
         jobs_today=db.scalar(select(func.count()).where(Job.created_at >= today)) or 0,
         jobs_total_30d=sum(d.count for d in jobs_per_day), jobs_per_day=jobs_per_day,
@@ -166,6 +190,11 @@ def stats(db: Session = Depends(get_db)):
         users_per_plan=[PlanCount(plan=c, name=n, count=k) for c, n, k in per_plan],
         recent_activity=[activity_out(e) for e in recent],
         expiring_subscriptions=[sub_out(s) for s in expiring],
+        total_jobs=total_jobs, completed_jobs=completed, paid_subscribers=paid_now,
+        trends=StatTrends(
+            uploads=growth(total_jobs, jobs_then), users=growth(total_users, users_then),
+            paid_subscribers=growth(paid_now, paid_then), completed_jobs=growth(completed, completed_then),
+        ),
     )
 
 
@@ -269,6 +298,19 @@ def assign_subscription(
         raise AppError(422, "invalid_expiry", "The expiry date must be in the future.")
     sub = assign_plan(db, user, plan, body.expires_at, admin, body.note)
     return sub_out(sub)
+
+
+@router.post("/users/{user_id}/subscription/revoke", response_model=SubscriptionOut)
+def revoke_subscription(
+    user_id: uuid.UUID, body: RevokeSubscriptionIn | None = None, admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Cancel the user's paid plan immediately and move them to Free. Returns the revoked (now cancelled) subscription.
+    409 no_paid_subscription when the user has no active paid plan."""
+    user = _get_user(db, user_id)
+    revoked = revoke_plan(db, user, admin, body.note if body else None)
+    db.refresh(revoked)
+    return sub_out(revoked)
 
 
 # ------------------------------------------------------------------ subscriptions, jobs, plans

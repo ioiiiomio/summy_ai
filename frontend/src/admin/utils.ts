@@ -143,7 +143,7 @@ export function pageWindow(page: number, pages: number): (number | '…')[] {
 
 // ------------------------------------------------------------------ activity
 
-export type ActivityKind = 'signup' | 'login' | 'upload' | 'done' | 'failed' | 'export' | 'delete' | 'plan' | 'block' | 'unblock' | 'role' | 'other'
+export type ActivityKind = 'signup' | 'login' | 'upload' | 'done' | 'failed' | 'export' | 'delete' | 'plan' | 'revoke' | 'block' | 'unblock' | 'role' | 'other'
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 
@@ -175,6 +175,12 @@ export function describeActivity(e: Pick<Activity, 'type' | 'meta'>): { kind: Ac
         title: `Plan changed: ${str(m.from_plan) || '—'} → ${str(m.to_plan) || '—'}`,
         detail: join(by, m.expires_at ? `until ${fmtDate(str(m.expires_at))}` : ''),
       }
+    case 'subscription_revoked':
+      return {
+        kind: 'revoke',
+        title: `Subscription revoked: ${str(m.from_plan) || '—'} → ${str(m.to_plan) || 'free'}`,
+        detail: join(by, str(m.reason) ? `Reason: ${str(m.reason)}` : ''),
+      }
     case 'user_blocked':
       return { kind: 'block', title: 'User blocked', detail: by }
     case 'user_unblocked':
@@ -187,7 +193,7 @@ export function describeActivity(e: Pick<Activity, 'type' | 'meta'>): { kind: Ac
 }
 
 export const ACTIVITY_TYPES = [
-  'login', 'upload', 'job_done', 'job_failed', 'export', 'delete', 'plan_changed', 'user_blocked', 'user_unblocked', 'role_changed',
+  'login', 'upload', 'job_done', 'job_failed', 'export', 'delete', 'plan_changed', 'subscription_revoked', 'user_blocked', 'user_unblocked', 'role_changed',
 ] as const
 
 /** True when the given local day (YYYY-MM-DD) has not completely passed yet. */

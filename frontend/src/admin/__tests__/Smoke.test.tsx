@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { screen, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -14,36 +15,66 @@ const today = new Date()
 const iso = (offsetDays: number) => new Date(today.getTime() + offsetDays * 86_400_000).toISOString()
 
 describe('DashboardPage', () => {
-  it('renders KPIs, chart, plan split, activity and expiring subscriptions', async () => {
+  it('renders totals with trends, uploads chart, plan split, recent jobs, new users, activity and expiring subscriptions', async () => {
+    const user = userEvent.setup()
     mockFetch((url) => {
-      if (url !== '/api/admin/stats') return
-      return {
-        body: {
-          total_users: 1248, active_users_7d: 436, active_users_30d: 800, jobs_today: 97, jobs_total_30d: 2914,
-          jobs_per_day: Array.from({ length: 30 }, (_, i) => ({ date: new Date(2026, 10, 1 + i).toISOString().slice(0, 10), count: i * 3 })),
-          failed_jobs: 12, failure_rate: 2.6, audio_minutes_processed: 18420, audio_minutes_this_month: 3100,
-          users_per_plan: [{ plan: 'free', name: 'Free', count: 852 }, { plan: 'pro', name: 'Pro', count: 396 }],
-          recent_activity: [
-            { id: 1, type: 'login', job_id: null, meta: { method: 'register' }, created_at: iso(0), user_id: 'u1', user_email: 'a@x.kz', user_name: 'Aruzhan' },
-            { id: 2, type: 'plan_changed', job_id: null, meta: { from_plan: 'free', to_plan: 'pro', admin_email: 'admin@summyai.kz' }, created_at: iso(0), user_id: 'u2', user_email: 'b@x.kz', user_name: 'Askar' },
-          ],
-          expiring_subscriptions: [
-            { id: 9, user_id: 'u3', user_email: 'aigerim@mail.ru', user_name: 'Aigerim', plan: PLANS[1], status: 'active', started_at: iso(-60), expires_at: iso(3), assigned_by: null },
-          ],
-        },
+      if (url === '/api/admin/stats') {
+        return {
+          body: {
+            total_users: 1248, active_users_7d: 436, active_users_30d: 800, jobs_today: 97, jobs_total_30d: 2914,
+            jobs_per_day: Array.from({ length: 30 }, (_, i) => ({ date: new Date(2026, 10, 1 + i).toISOString().slice(0, 10), count: i * 3 })),
+            failed_jobs: 12, failure_rate: 2.6, audio_minutes_processed: 18420, audio_minutes_this_month: 3100,
+            users_per_plan: [{ plan: 'free', name: 'Free', count: 852 }, { plan: 'pro', name: 'Pro', count: 396 }],
+            recent_activity: [
+              { id: 1, type: 'login', job_id: null, meta: { method: 'register' }, created_at: iso(0), user_id: 'u1', user_email: 'a@x.kz', user_name: 'Aruzhan' },
+              { id: 2, type: 'subscription_revoked', job_id: null, meta: { from_plan: 'pro', to_plan: 'free', admin_email: 'admin@summyai.kz', reason: 'trial ended' }, created_at: iso(0), user_id: 'u2', user_email: 'b@x.kz', user_name: 'Askar' },
+            ],
+            expiring_subscriptions: [
+              { id: 9, user_id: 'u3', user_email: 'aigerim@mail.ru', user_name: 'Aigerim', plan: PLANS[1], status: 'active', started_at: iso(-60), expires_at: iso(3), assigned_by: null },
+            ],
+            total_jobs: 5320, completed_jobs: 5101, paid_subscribers: 396,
+            trends: { uploads: 12, users: 8.2, paid_subscribers: null, completed_jobs: -3.4 },
+          },
+        }
+      }
+      if (url === '/api/admin/jobs?size=5') {
+        return { body: { items: [{
+          id: 'j1', title: 'interview.mp3', lang: 'ru', lang_confidence: null, mode: 'filtered', threshold: 2, status: 'done', progress: 100,
+          error: null, duration_sec: 2901, created_at: iso(0), started_at: iso(0), finished_at: iso(0),
+          user_id: 'u1', user_email: 'aigerim.k@mail.com', user_name: 'Aigerim',
+        }], total: 1, page: 1, size: 5, pages: 1 } }
+      }
+      if (url === '/api/admin/users?size=5') {
+        return { body: { items: [{
+          id: 'u9', email: 'nurali.t@mail.com', name: 'Nurali', role: 'user', status: 'active', plan: PLANS[0], plan_expires_at: null,
+          minutes_used: 0, jobs_count: 0, last_active_at: null, created_at: iso(0),
+        }], total: 1, page: 1, size: 5, pages: 1 } }
       }
     })
     renderAdmin(<DashboardPage />, '/admin')
     const kpis = within(await screen.findByRole('region', { name: 'Key figures' }))
-    expect(await kpis.findByText('1,248')).toBeInTheDocument()
-    expect(kpis.getByText('2.6%')).toBeInTheDocument()
-    expect(kpis.getByText('97')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Bar chart: 1305 jobs over 30 days' })).toBeInTheDocument()
+    expect(await kpis.findByText('5,320')).toBeInTheDocument()
+    expect(kpis.getByText('1,248')).toBeInTheDocument()
+    expect(kpis.getByText('396')).toBeInTheDocument()
+    expect(kpis.getByText('5,101')).toBeInTheDocument()
+    expect(kpis.getByText(/\+12%/)).toBeInTheDocument()
+    expect(kpis.getByText(/−3\.4%/)).toBeInTheDocument()
+    expect(kpis.queryAllByText(/%/)).toHaveLength(3) // no badge without a baseline (paid_subscribers: null)
+
+    // uploads chart: 7 days by default, switchable to 30
+    expect(screen.getByRole('img', { name: 'Uploads per day, last 7 days' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Period'), '30')
+    expect(screen.getByRole('img', { name: 'Uploads per day, last 30 days' })).toBeInTheDocument()
+
+    expect(screen.getByText('32% (396)')).toBeInTheDocument()
+    expect(screen.getByText('68% (852)')).toBeInTheDocument()
+    expect(await screen.findByText('interview.mp3')).toBeInTheDocument()
+    expect(screen.getByText('48:21')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'nurali.t@mail.com' })).toHaveAttribute('href', '/admin/users/u9')
     expect(screen.getByText('New user signed up')).toBeInTheDocument()
-    expect(screen.getByText('Plan changed: free → pro')).toBeInTheDocument()
-    expect(screen.getByText('852')).toBeInTheDocument()
-    expect(screen.getByText('(68.3%)')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /View all/ })).toHaveAttribute('href', '/admin/subscriptions?expiring=7')
+    expect(screen.getByText('Subscription revoked: pro → free')).toBeInTheDocument()
+    const hrefs = screen.getAllByRole('link', { name: /View all/ }).map((l) => l.getAttribute('href'))
+    expect(hrefs).toEqual(['/admin/jobs', '/admin/users', '/admin/subscriptions?expiring=7'])
     expect(screen.getByText('3 days')).toBeInTheDocument()
   })
 

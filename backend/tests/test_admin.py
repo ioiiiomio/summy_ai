@@ -166,3 +166,52 @@ def test_activity_never_contains_passwords_or_transcript(client, make_user, logi
         assert "Password123!" not in blob and "$argon2" not in blob  # no passwords or hashes
         assert "MOCK SUMMARY" not in blob and "Uh-huh" not in blob  # no summary / transcript text
         assert db.scalar(select(User).where(User.email == "ann@example.com")) is not None
+
+
+def test_stats_dashboard_totals_and_trends(client, make_user, login, upload):
+    _, ann_id, bob_id, _ = setup_world(client, make_user, login, upload)
+    s = client.get("/api/admin/stats").json()
+    assert s["total_jobs"] == 2 and s["completed_jobs"] == 1 and s["paid_subscribers"] == 1
+    # everything was created just now: nothing existed 30 days ago, so there is no growth percentage
+    assert s["trends"] == {"uploads": None, "users": None, "paid_subscribers": None, "completed_jobs": None}
+
+    # pretend ann and bob signed up 60 days ago and bob has been Pro since then: 2 users then, 3 now
+    with SessionLocal() as db:
+        for uid in (ann_id, bob_id):
+            db.get(User, uid).created_at = utcnow() - timedelta(days=60)
+        sub = db.scalar(select(Subscription).where(Subscription.user_id == bob_id, Subscription.status == "active"))
+        sub.started_at = utcnow() - timedelta(days=60)
+        db.commit()
+    t = client.get("/api/admin/stats").json()["trends"]
+    assert t["users"] == 50.0 and t["paid_subscribers"] == 0.0
+
+
+def test_revoke_subscription(client, make_user, login, upload):
+    admin_id, ann_id, bob_id, _ = setup_world(client, make_user, login, upload)
+    r = client.post(f"/api/admin/users/{bob_id}/subscription/revoke", json={"note": "thesis finished"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["plan"]["code"] == "pro" and body["status"] == "cancelled" and body["user_email"] == "bob@example.com"
+
+    d = client.get(f"/api/admin/users/{bob_id}").json()
+    assert d["plan"]["code"] == "free" and d["plan_expires_at"] is None
+    assert [(s["plan"]["code"], s["status"]) for s in d["subscriptions"]][:2] == [("free", "active"), ("pro", "cancelled")]
+    free_now = d["subscriptions"][0]
+    assert free_now["assigned_by_email"] == "root@example.com" and free_now["note"] == "Revoked Pro: thesis finished"
+    assert client.get("/api/admin/stats").json()["paid_subscribers"] == 0
+    with SessionLocal() as db:
+        ev = db.scalar(select(ActivityEvent).where(ActivityEvent.type == "subscription_revoked"))
+        assert ev.user_id == bob_id and ev.meta["admin_id"] == str(admin_id)
+        assert ev.meta["from_plan"] == "pro" and ev.meta["to_plan"] == "free" and ev.meta["reason"] == "thesis finished"
+
+    # nothing left to revoke: twice, a Free user, an unknown user
+    assert client.post(f"/api/admin/users/{bob_id}/subscription/revoke").json()["code"] == "no_paid_subscription"
+    r = client.post(f"/api/admin/users/{ann_id}/subscription/revoke", json={})
+    assert r.status_code == 409 and r.json()["code"] == "no_paid_subscription"
+    assert client.post(f"/api/admin/users/{uuid.uuid4()}/subscription/revoke").status_code == 404
+
+    # the user loses the paid plan right away
+    login("bob@example.com")
+    assert client.get("/api/me").json()["plan"]["code"] == "free"
+    # and only admins may revoke
+    assert client.post(f"/api/admin/users/{ann_id}/subscription/revoke").status_code == 403

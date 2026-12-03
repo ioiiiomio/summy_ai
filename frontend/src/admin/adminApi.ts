@@ -48,5 +48,8 @@ export const patchUser = (id: string, body: Schemas['AdminUserPatch']) =>
 export const createUser = (body: Schemas['AdminUserCreate']) => api<UserRow>('/api/admin/users', { method: 'POST', json: body })
 export const assignSubscription = (id: string, body: Schemas['AssignSubscriptionIn']) =>
   api<Subscription>(`/api/admin/users/${id}/subscription`, { method: 'POST', json: body })
+/** Cancels the user's paid plan right now and moves them to Free. 409 no_paid_subscription when there is none. */
+export const revokeSubscription = (id: string, note: string | null) =>
+  api<Subscription>(`/api/admin/users/${id}/subscription/revoke`, { method: 'POST', json: { note } })
 export const fetchSubscriptions = (p: ListParams) => api<SubscriptionPage>(`/api/admin/subscriptions${qs({ size: PAGE_SIZE, ...p })}`)
 export const fetchJobs = (p: ListParams) => api<JobPage>(`/api/admin/jobs${qs({ size: PAGE_SIZE, ...p })}`)

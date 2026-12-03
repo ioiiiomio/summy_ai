@@ -385,6 +385,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{user_id}/subscription/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke Subscription
+         * @description Cancel the user's paid plan immediately and move them to Free. Returns the revoked (now cancelled) subscription.
+         *     409 no_paid_subscription when the user has no active paid plan.
+         */
+        post: operations["revoke_subscription_api_admin_users__user_id__subscription_revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -507,6 +528,23 @@ export interface components {
             recent_activity: components["schemas"]["ActivityOut"][];
             /** Expiring Subscriptions */
             expiring_subscriptions: components["schemas"]["SubscriptionOut"][];
+            /**
+             * Total Jobs
+             * @default 0
+             */
+            total_jobs: number;
+            /**
+             * Completed Jobs
+             * @default 0
+             */
+            completed_jobs: number;
+            /**
+             * Paid Subscribers
+             * @description users whose active subscription is not the free plan
+             * @default 0
+             */
+            paid_subscribers: number;
+            trends?: components["schemas"]["StatTrends"];
         };
         /** AdminUserCreate */
         AdminUserCreate: {
@@ -1099,6 +1137,29 @@ export interface components {
             filtered?: number | null;
             /** Baseline */
             baseline?: number | null;
+        };
+        /**
+         * StatTrends
+         * @description Growth of each total over the last 30 days, in percent: (now - 30 days ago) / 30 days ago * 100.
+         *     null when the total 30 days ago was 0 (growth from nothing has no percentage).
+         */
+        StatTrends: {
+            /** Uploads */
+            uploads?: number | null;
+            /** Users */
+            users?: number | null;
+            /** Paid Subscribers */
+            paid_subscribers?: number | null;
+            /** Completed Jobs */
+            completed_jobs?: number | null;
+        };
+        /** RevokeSubscriptionIn */
+        RevokeSubscriptionIn: {
+            /**
+             * Note
+             * @description reason, shown in the subscription history
+             */
+            note?: string | null;
         };
     };
     responses: never;
@@ -1893,6 +1954,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AdminJobOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_subscription_api_admin_users__user_id__subscription_revoke_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RevokeSubscriptionIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
                 };
             };
             /** @description Validation Error */

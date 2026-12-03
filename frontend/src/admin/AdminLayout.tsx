@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, Layers, LayoutDashboard, LogOut, Play, Search, Users } from 'lucide-react'
+import { ArrowLeft, ChevronDown, FileText, House, Layers, LogOut, Search, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -7,10 +7,10 @@ import { Avatar } from './components/Avatar'
 import './admin.css'
 
 const NAV = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin', label: 'Dashboard', icon: House, end: true },
   { to: '/admin/users', label: 'Users', icon: Users, end: false },
   { to: '/admin/subscriptions', label: 'Subscriptions', icon: Layers, end: false },
-  { to: '/admin/jobs', label: 'Jobs', icon: Play, end: false },
+  { to: '/admin/jobs', label: 'Jobs', icon: FileText, end: false },
 ]
 
 export default function AdminLayout() {

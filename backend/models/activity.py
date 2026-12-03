@@ -8,10 +8,11 @@ from sqlalchemy.types import Uuid
 from core.db import Base
 from models.types import JSONType, UTCDateTime, utcnow
 
-# login, upload, job_done, job_failed, export, delete, plan_changed, user_blocked (+ user_unblocked, role_changed)
+# login, upload, job_done, job_failed, export, delete, plan_changed, user_blocked
+# (+ user_unblocked, role_changed, subscription_revoked)
 EVENT_TYPES = (
     "login", "upload", "job_done", "job_failed", "export", "delete",
-    "plan_changed", "user_blocked", "user_unblocked", "role_changed",
+    "plan_changed", "user_blocked", "user_unblocked", "role_changed", "subscription_revoked",
 )
 
 

@@ -1366,6 +1366,83 @@
           }
         }
       }
+    },
+    "/api/admin/users/{user_id}/subscription/revoke": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Revoke Subscription",
+        "description": "Cancel the user's paid plan immediately and move them to Free. Returns the revoked (now cancelled) subscription.\n409 no_paid_subscription when the user has no active paid plan.",
+        "operationId": "revoke_subscription_api_admin_users__user_id__subscription_revoke_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "x-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RevokeSubscriptionIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1671,6 +1748,25 @@
             },
             "type": "array",
             "title": "Expiring Subscriptions"
+          },
+          "total_jobs": {
+            "type": "integer",
+            "title": "Total Jobs",
+            "default": 0
+          },
+          "completed_jobs": {
+            "type": "integer",
+            "title": "Completed Jobs",
+            "default": 0
+          },
+          "paid_subscribers": {
+            "type": "integer",
+            "title": "Paid Subscribers",
+            "description": "users whose active subscription is not the free plan",
+            "default": 0
+          },
+          "trends": {
+            "$ref": "#/components/schemas/StatTrends"
           }
         },
         "type": "object",
@@ -3196,6 +3292,76 @@
         },
         "type": "object",
         "title": "WordCounts"
+      },
+      "StatTrends": {
+        "properties": {
+          "uploads": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploads"
+          },
+          "users": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Users"
+          },
+          "paid_subscribers": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Subscribers"
+          },
+          "completed_jobs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed Jobs"
+          }
+        },
+        "type": "object",
+        "title": "StatTrends",
+        "description": "Growth of each total over the last 30 days, in percent: (now - 30 days ago) / 30 days ago * 100.\nnull when the total 30 days ago was 0 (growth from nothing has no percentage)."
+      },
+      "RevokeSubscriptionIn": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "reason, shown in the subscription history"
+          }
+        },
+        "type": "object",
+        "title": "RevokeSubscriptionIn"
       }
     }
   }

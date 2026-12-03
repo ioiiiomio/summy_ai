@@ -113,6 +113,44 @@ def assign_plan(
     return sub
 
 
+def revoke_plan(db: Session, user: User, admin: User | None, note: str | None = None) -> Subscription:
+    """Take a paid plan away right now: the active paid subscription becomes `cancelled` (ending now) and the user is
+    put on Free. The admin and the reason go on the new Free subscription, so the history shows who revoked it and why;
+    the revoked subscription keeps its own note. Logs `subscription_revoked`. Returns the revoked subscription.
+
+    Raises 409 no_paid_subscription when there is nothing paid to revoke (already Free, or the paid plan has expired).
+    """
+    expire_due_subscriptions(db, user.id)  # a paid plan that is already past its end date is not "revocable"
+    now = utcnow()
+    active = db.scalars(
+        select(Subscription).where(Subscription.user_id == user.id, Subscription.status == "active")
+        .order_by(Subscription.started_at.desc(), Subscription.id.desc())
+    ).all()
+    paid = [s for s in active if s.plan.code != "free"]
+    if not paid:
+        raise AppError(409, "no_paid_subscription", "This user has no active paid subscription to revoke.")
+    free = get_plan(db, "free")
+    if free is None:  # should not happen: plans are seeded on startup
+        raise AppError(500, "internal_error", "Default plans are not seeded")
+
+    revoked = paid[0]
+    for sub in active:
+        sub.status = "cancelled"
+        if sub.expires_at is None or sub.expires_at > now:
+            sub.expires_at = now
+    reason = (note or "").strip() or None
+    db.add(Subscription(
+        user_id=user.id, plan_id=free.id, status="active", started_at=now, expires_at=None,
+        assigned_by=admin.id if admin else None, note=f"Revoked {revoked.plan.name}" + (f": {reason}" if reason else ""),
+    ))
+    log_event(
+        db, user.id, "subscription_revoked", from_plan=revoked.plan.code, to_plan=free.code, reason=reason,
+        admin_id=str(admin.id) if admin else None, admin_email=admin.email if admin else None,
+    )
+    db.commit()
+    return revoked
+
+
 # ------------------------------------------------------------------ usage and limits
 
 

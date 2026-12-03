@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, CircleX, Crown, Download, LogIn, Shield, ShieldCheck, Trash, Upload, UserPlus, Activity } from 'lucide-react'
+import { Ban, CircleCheck, CircleMinus, CircleX, Crown, Download, LogIn, Shield, ShieldCheck, Trash, Upload, UserPlus, Activity } from 'lucide-react'
 import type { ActivityKind } from '../utils'
 
 const ICONS: Record<ActivityKind, { icon: typeof Activity; tone: string }> = {
@@ -10,6 +10,7 @@ const ICONS: Record<ActivityKind, { icon: typeof Activity; tone: string }> = {
   export: { icon: Download, tone: 'neutral' },
   delete: { icon: Trash, tone: 'neutral' },
   plan: { icon: Crown, tone: 'indigo' },
+  revoke: { icon: CircleMinus, tone: 'red' },
   block: { icon: Ban, tone: 'red' },
   unblock: { icon: ShieldCheck, tone: 'lime' },
   role: { icon: Shield, tone: 'indigo' },

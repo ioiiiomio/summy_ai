@@ -1,26 +1,46 @@
 import { useQuery } from '@tanstack/react-query'
-import { AudioLines, ChartColumn, CircleExclamationPoint, Layers, Play, UserCheck, Users } from 'lucide-react'
+import { ArrowRight, AudioLines, CloudUpload, FileText, Layers, Mic, Users } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { adminError, fetchStats, keys } from '../adminApi'
+import { adminError, fetchJobs, fetchStats, fetchUsers, keys } from '../adminApi'
 import { ActivityIcon } from '../components/ActivityIcon'
+import { AreaChart } from '../components/AreaChart'
 import { Avatar } from '../components/Avatar'
-import { PlanBadge } from '../components/Badges'
-import { BarChart } from '../components/BarChart'
+import { JobStatusBadge, ModeBadge, PlanBadge } from '../components/Badges'
 import { Donut } from '../components/Donut'
 import { Kpi } from '../components/Kpi'
 import { EmptyState, ErrorState } from '../components/States'
-import { daysUntil, describeActivity, fmtDate, fmtNum, SEGMENT_COLORS, timeAgo } from '../utils'
+import { daysUntil, describeActivity, fmtDate, fmtDuration, fmtNum, timeAgo } from '../utils'
+
+/** "Dec 3, 14:26" */
+const fmtStamp = (iso: string) =>
+  new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+
+/** Paid plans in indigo shades, Free in a light lavender (as in the design). */
+const PLAN_COLORS = ['#5b57f5', '#8f8cf8', '#38bdf8', '#f5a524']
+const FREE_COLOR = '#dcdcfb'
+const RANGES = [7, 30] as const
 
 export default function DashboardPage() {
   const q = useQuery({ queryKey: keys.stats, queryFn: fetchStats, refetchInterval: 30_000 })
+  const jobs = useQuery({ queryKey: [...keys.all, 'dashboard', 'jobs'], queryFn: () => fetchJobs({ size: 5 }), refetchInterval: 30_000 })
+  const users = useQuery({ queryKey: [...keys.all, 'dashboard', 'users'], queryFn: () => fetchUsers({ size: 5 }) })
+  const [range, setRange] = useState<(typeof RANGES)[number]>(7)
   const s = q.data
+
+  const plans = s ? [...s.users_per_plan].sort((a, b) => Number(a.plan === 'free') - Number(b.plan === 'free')) : []
+  const planTotal = plans.reduce((sum, p) => sum + p.count, 0)
+  let paidIdx = 0
+  const planColor = new Map(plans.map((p) => [p.plan, p.plan === 'free' ? FREE_COLOR : PLAN_COLORS[paidIdx++ % PLAN_COLORS.length]]))
+  const days = s ? s.jobs_per_day.slice(-range) : []
+  const rangeTotal = days.reduce((sum, d) => sum + d.count, 0)
 
   return (
     <>
       <div className="adm-page-head">
         <div>
+          <span className="adm-eyebrow">Admin</span>
           <h1>Dashboard</h1>
-          <p className="muted">Overview of SummyAI usage and users</p>
         </div>
       </div>
 
@@ -30,61 +50,129 @@ export default function DashboardPage() {
         <>
           <section className="adm-kpis" aria-label="Key figures">
             {!s ? (
-              Array.from({ length: 5 }, (_, i) => <div key={i} className="adm-card"><span className="skeleton" style={{ height: 88 }} /></div>)
+              Array.from({ length: 4 }, (_, i) => <div key={i} className="adm-card"><span className="skeleton" style={{ height: 64 }} /></div>)
             ) : (
               <>
-                <Kpi icon={<Users size={20} />} label="Total users" value={fmtNum(s.total_users)} note={`${fmtNum(s.active_users_30d)} active in 30 days`} />
-                <Kpi icon={<UserCheck size={20} />} label="Active users (7 days)" value={fmtNum(s.active_users_7d)}
-                  note={s.total_users ? `${Math.round((s.active_users_7d / s.total_users) * 100)}% of all users` : undefined} />
-                <Kpi icon={<Play size={20} />} label="Jobs today" value={fmtNum(s.jobs_today)} note={`${fmtNum(s.jobs_total_30d)} in the last 30 days`} />
-                <Kpi icon={<CircleExclamationPoint size={20} />} tone="red" label="Failure rate" value={`${fmtNum(s.failure_rate)}%`}
-                  note={`${fmtNum(s.failed_jobs)} failed jobs in total`} />
-                <Kpi icon={<AudioLines size={20} />} label="Audio minutes (this month)" value={fmtNum(s.audio_minutes_this_month)}
-                  note={`${fmtNum(s.audio_minutes_processed)} min all-time`} />
+                <Kpi icon={<CloudUpload size={26} />} label="Total uploads" value={fmtNum(s.total_jobs ?? 0)} trend={s.trends?.uploads} />
+                <Kpi icon={<Users size={26} />} label="Total users" value={fmtNum(s.total_users)} trend={s.trends?.users} />
+                <Kpi icon={<Layers size={26} />} label="Pro subscribers" value={fmtNum(s.paid_subscribers ?? 0)} trend={s.trends?.paid_subscribers} />
+                <Kpi icon={<FileText size={26} />} label="Completed jobs" value={fmtNum(s.completed_jobs ?? 0)} trend={s.trends?.completed_jobs} />
               </>
             )}
           </section>
 
           <div className="adm-grid-2">
-            <section className="adm-card" aria-labelledby="jpd">
+            <section className="adm-card" aria-labelledby="up">
               <div className="adm-card-head">
-                <span className="adm-card-icon" aria-hidden><ChartColumn size={20} /></span>
                 <div>
-                  <h2 id="jpd">Jobs per day</h2>
-                  <span className="muted">Last 30 days</span>
+                  <h2 id="up">Uploads</h2>
+                  <span className="muted">Number of files uploaded{s ? ` · ${fmtNum(rangeTotal)} in ${range} days` : ''}</span>
                 </div>
                 <div className="spacer" />
-                {s && <span className="adm-card-total">Total: <strong>{fmtNum(s.jobs_total_30d)} jobs</strong></span>}
+                <label className="sr-only" htmlFor="up-range">Period</label>
+                <select id="up-range" className="select adm-range" value={range} onChange={(e) => setRange(Number(e.target.value) as 7 | 30)}>
+                  {RANGES.map((r) => <option key={r} value={r}>Last {r} days</option>)}
+                </select>
               </div>
-              {s ? <BarChart data={s.jobs_per_day.map((d) => ({ date: d.date, count: d.count }))} /> : <span className="skeleton" style={{ height: 220 }} />}
+              {s ? <AreaChart data={days} label={`Uploads per day, last ${range} days`} /> : <span className="skeleton" style={{ height: 220 }} />}
             </section>
 
-            <section className="adm-card" aria-labelledby="upp">
+            <section className="adm-card" aria-labelledby="subs">
               <div className="adm-card-head">
-                <span className="adm-card-icon" aria-hidden><Layers size={20} /></span>
-                <h2 id="upp">Users per plan</h2>
+                <div>
+                  <h2 id="subs">Subscriptions</h2>
+                  <span className="muted">User distribution by plan</span>
+                </div>
               </div>
               {s ? (
                 <div className="adm-plan-split">
-                  <Donut
-                    centerLabel="users"
-                    segments={s.users_per_plan.map((p, i) => ({ label: p.name, value: p.count, color: SEGMENT_COLORS[i % SEGMENT_COLORS.length] }))}
-                  />
+                  <Donut centerLabel="Users" segments={plans.map((p) => ({ label: p.name, value: p.count, color: planColor.get(p.plan)! }))} />
                   <ul className="adm-legend">
-                    {s.users_per_plan.map((p, i) => {
-                      const total = s.users_per_plan.reduce((a, b) => a + b.count, 0)
-                      return (
-                        <li key={p.plan}>
-                          <span className="adm-swatch" style={{ background: SEGMENT_COLORS[i % SEGMENT_COLORS.length] }} aria-hidden />
-                          <span>{p.name}</span>
-                          <strong>{fmtNum(p.count)}</strong>
-                          <span className="muted">({total ? Math.round((p.count / total) * 1000) / 10 : 0}%)</span>
-                        </li>
-                      )
-                    })}
+                    {plans.map((p) => (
+                      <li key={p.plan}>
+                        <span className="adm-swatch" style={{ background: planColor.get(p.plan) }} aria-hidden />
+                        <span>{p.name}</span>
+                        <span className="adm-legend-value">{planTotal ? Math.round((p.count / planTotal) * 100) : 0}% ({fmtNum(p.count)})</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               ) : <span className="skeleton" style={{ height: 160 }} />}
+            </section>
+          </div>
+
+          <div className="adm-grid-2 adm-grid-2--lists">
+            <section className="adm-card" aria-labelledby="rj">
+              <div className="adm-card-head">
+                <div>
+                  <h2 id="rj">Recent jobs</h2>
+                  <span className="muted">Latest transcription and summarization tasks</span>
+                </div>
+                <div className="spacer" />
+                <Link to="/admin/jobs" className="adm-link-arrow">View all<ArrowRight size={16} aria-hidden /></Link>
+              </div>
+              {jobs.isError ? <ErrorState message={adminError(jobs.error)} onRetry={() => void jobs.refetch()} />
+                : !jobs.data ? <span className="skeleton" style={{ height: 180 }} />
+                : jobs.data.items.length === 0 ? <EmptyState icon={<Mic size={22} />} title="No jobs yet" />
+                : (
+                  <div className="table-wrap adm-flat">
+                    <table className="table adm-dash-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">File name</th><th scope="col" className="adm-col-user">User</th><th scope="col">Type</th>
+                          <th scope="col">Duration</th><th scope="col">Status</th><th scope="col">Created at</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {jobs.data.items.map((j) => (
+                          <tr key={j.id}>
+                            <td>
+                              <span className="adm-file">
+                                <Mic size={17} aria-hidden />
+                                <span className="adm-file-text">
+                                  <span className="adm-ellipsis">{j.title}</span>
+                                  {/* shown instead of the User column on narrower screens */}
+                                  <Link to={`/admin/users/${j.user_id}`} className="adm-ellipsis adm-file-user" tabIndex={-1}>{j.user_email ?? j.user_name}</Link>
+                                </span>
+                              </span>
+                            </td>
+                            <td className="adm-col-user"><Link to={`/admin/users/${j.user_id}`} className="adm-ellipsis adm-muted-link">{j.user_email ?? j.user_name}</Link></td>
+                            <td><ModeBadge mode={j.mode} /></td>
+                            <td>{fmtDuration(j.duration_sec)}</td>
+                            <td><JobStatusBadge job={j} /></td>
+                            <td className="muted"><time dateTime={j.created_at}>{fmtStamp(j.created_at)}</time></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+            </section>
+
+            <section className="adm-card" aria-labelledby="nu">
+              <div className="adm-card-head">
+                <div>
+                  <h2 id="nu">New users</h2>
+                  <span className="muted">Recently registered accounts</span>
+                </div>
+                <div className="spacer" />
+                <Link to="/admin/users" className="adm-link-arrow">View all<ArrowRight size={16} aria-hidden /></Link>
+              </div>
+              {users.isError ? <ErrorState message={adminError(users.error)} onRetry={() => void users.refetch()} />
+                : !users.data ? <span className="skeleton" style={{ height: 180 }} />
+                : users.data.items.length === 0 ? <EmptyState icon={<Users size={22} />} title="No users yet" />
+                : (
+                  <ul className="adm-new-users">
+                    {users.data.items.map((u) => (
+                      <li key={u.id}>
+                        <Avatar name={u.name} email={u.email} size={34} />
+                        <Link to={`/admin/users/${u.id}`} className="adm-ellipsis adm-new-user-email" title={u.email}>{u.email}</Link>
+                        <span className={`adm-mini-plan ${u.plan.code === 'free' ? 'is-free' : 'is-paid'}`}>{u.plan.name}</span>
+                        <time className="muted" dateTime={u.created_at}>{fmtStamp(u.created_at)}</time>
+                      </li>
+                    ))}
+                  </ul>
+                )}
             </section>
           </div>
 

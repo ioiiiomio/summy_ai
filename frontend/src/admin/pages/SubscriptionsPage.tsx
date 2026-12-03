@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { CalendarClock, Crown, Eye, Layers, Search } from 'lucide-react'
+import { CalendarClock, CircleMinus, Crown, Eye, Layers, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { adminError, fetchPlans, fetchSubscriptions, keys, PAGE_SIZE, type Subscription } from '../adminApi'
@@ -7,6 +7,7 @@ import { Avatar } from '../components/Avatar'
 import { PlanBadge, SubStatusBadge } from '../components/Badges'
 import { ChangePlanModal } from '../components/ChangePlanModal'
 import { Pagination } from '../components/Pagination'
+import { RevokePlanModal } from '../components/RevokePlanModal'
 import { RowMenu } from '../components/RowMenu'
 import { EmptyState, ErrorState, TableSkeleton } from '../components/States'
 import { useParam, usePage, useSearchInput } from '../hooks'
@@ -21,6 +22,7 @@ export default function SubscriptionsPage() {
   const [expiring, setExpiring] = useParam('expiring')
   const [page, setPage] = usePage()
   const [target, setTarget] = useState<Subscription | null>(null)
+  const [revoking, setRevoking] = useState<Subscription | null>(null)
 
   const plans = useQuery({ queryKey: keys.plans, queryFn: fetchPlans, staleTime: 5 * 60_000 })
   const expiringDays = expiring ? parseInt(expiring, 10) || 7 : undefined
@@ -111,6 +113,10 @@ export default function SubscriptionsPage() {
                         items={[
                           { label: 'View user', icon: <Eye size={16} />, onSelect: () => navigate(`/admin/users/${s.user_id}`) },
                           { label: 'Change plan', icon: <Crown size={16} />, onSelect: () => setTarget(s) },
+                          // only the subscription that is in force right now can be revoked
+                          ...(s.status === 'active' && s.plan.code !== 'free'
+                            ? [{ label: 'Revoke', icon: <CircleMinus size={16} />, danger: true, onSelect: () => setRevoking(s) }]
+                            : []),
                         ]}
                       />
                     </td>
@@ -123,6 +129,12 @@ export default function SubscriptionsPage() {
         </>
       ) : null}
 
+      {revoking && (
+        <RevokePlanModal
+          user={{ id: revoking.user_id, name: revoking.user_name ?? '', email: revoking.user_email ?? '' }}
+          planName={revoking.plan.name} expiresAt={revoking.expires_at} onClose={() => setRevoking(null)}
+        />
+      )}
       {target && (
         <ChangePlanModal
           user={{ id: target.user_id, name: target.user_name ?? '', email: target.user_email ?? '' }}

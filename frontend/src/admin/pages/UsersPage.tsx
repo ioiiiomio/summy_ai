@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ban, Crown, Eye, Search, ShieldCheck, UserPlus, Users } from 'lucide-react'
+import { Ban, CircleMinus, Crown, Eye, Search, ShieldCheck, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { adminError, fetchPlans, fetchUsers, keys, PAGE_SIZE, patchUser, type UserRow } from '../adminApi'
@@ -9,6 +9,7 @@ import { PlanBadge, UserStatusBadge } from '../components/Badges'
 import { ChangePlanModal } from '../components/ChangePlanModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Pagination } from '../components/Pagination'
+import { RevokePlanModal } from '../components/RevokePlanModal'
 import { RowMenu } from '../components/RowMenu'
 import { EmptyState, ErrorState, TableSkeleton } from '../components/States'
 import { useParam, usePage, useSearchInput } from '../hooks'
@@ -24,6 +25,7 @@ export default function UsersPage() {
   const [page, setPage] = usePage()
   const [planUser, setPlanUser] = useState<UserRow | null>(null)
   const [blockUser, setBlockUser] = useState<UserRow | null>(null)
+  const [revokeUser, setRevokeUser] = useState<UserRow | null>(null)
   const [adding, setAdding] = useState(false)
 
   const plans = useQuery({ queryKey: keys.plans, queryFn: fetchPlans, staleTime: 5 * 60_000 })
@@ -139,6 +141,9 @@ export default function UsersPage() {
                           items={[
                             { label: 'View', icon: <Eye size={16} />, onSelect: () => navigate(`/admin/users/${u.id}`) },
                             { label: 'Change plan', icon: <Crown size={16} />, onSelect: () => setPlanUser(u) },
+                            ...(u.plan.code !== 'free'
+                              ? [{ label: `Revoke ${u.plan.name}`, icon: <CircleMinus size={16} />, danger: true, onSelect: () => setRevokeUser(u) }]
+                              : []),
                             u.status === 'blocked'
                               ? { label: 'Unblock', icon: <ShieldCheck size={16} />, onSelect: () => setBlockUser(u) }
                               : { label: 'Block', icon: <Ban size={16} />, danger: true, onSelect: () => setBlockUser(u) },
@@ -158,6 +163,9 @@ export default function UsersPage() {
       {adding && <AddUserModal onClose={() => setAdding(false)} onCreated={(id) => navigate(`/admin/users/${id}`)} />}
       {planUser && (
         <ChangePlanModal user={planUser} initialPlan={planUser.plan.code} onClose={() => setPlanUser(null)} />
+      )}
+      {revokeUser && (
+        <RevokePlanModal user={revokeUser} planName={revokeUser.plan.name} expiresAt={revokeUser.plan_expires_at} onClose={() => setRevokeUser(null)} />
       )}
       {blockUser && (
         <ConfirmDialog

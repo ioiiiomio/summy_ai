@@ -9,6 +9,7 @@ import { Avatar } from '../components/Avatar'
 import { JobStatusBadge, LangBadge, ModeBadge, PlanBadge, SubStatusBadge, UserStatusBadge } from '../components/Badges'
 import { ChangePlanModal } from '../components/ChangePlanModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { RevokePlanModal } from '../components/RevokePlanModal'
 import { EmptyState, ErrorState } from '../components/States'
 import { ACTIVITY_TYPES, describeActivity, extendExpiryValue, fmtDate, fmtDateTime, fmtDuration, fmtNum } from '../utils'
 
@@ -17,7 +18,7 @@ export default function UserDetailPage() {
   const { user: me } = useAuth()
   const qc = useQueryClient()
   const [type, setType] = useState('')
-  const [modal, setModal] = useState<'change' | 'extend' | null>(null)
+  const [modal, setModal] = useState<'change' | 'extend' | 'revoke' | null>(null)
   const [confirm, setConfirm] = useState<'block' | 'role' | null>(null)
 
   const detail = useQuery({ queryKey: ['admin', 'user', id], queryFn: () => fetchUser(id) })
@@ -108,6 +109,9 @@ export default function UserDetailPage() {
                 <div className="adm-plan-btns">
                   <button type="button" className="btn btn-sm" onClick={() => setModal('change')}>Change plan</button>
                   <button type="button" className="btn btn-sm btn-lime" onClick={() => setModal('extend')}>Extend</button>
+                  {u.plan.code !== 'free' && (
+                    <button type="button" className="btn btn-sm adm-btn-danger-outline" onClick={() => setModal('revoke')}>Revoke</button>
+                  )}
                 </div>
               </div>
             </div>
@@ -124,7 +128,10 @@ export default function UserDetailPage() {
                       <td><PlanBadge plan={s.plan} /></td>
                       <td>{fmtDate(s.started_at)}</td>
                       <td>{s.expires_at ? fmtDate(s.expires_at) : '—'}</td>
-                      <td title={s.note ?? undefined}>{s.assigned_by_email ?? 'system'}</td>
+                      <td title={s.note ?? undefined}>
+                        {s.assigned_by_email ?? 'system'}
+                        {s.note && <small className="adm-sub-note adm-ellipsis">{s.note}</small>}
+                      </td>
                       <td><SubStatusBadge sub={s} /></td>
                     </tr>
                   ))}
@@ -231,7 +238,13 @@ export default function UserDetailPage() {
         </div>
       </div>
 
-      {modal && (
+      {modal === 'revoke' && (
+        <RevokePlanModal
+          user={{ id: u.id, name: u.name, email: u.email }} planName={u.plan.name} expiresAt={u.plan_expires_at}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {(modal === 'change' || modal === 'extend') && (
         <ChangePlanModal
           user={{ id: u.id, name: u.name, email: u.email }}
           title={modal === 'extend' ? 'Extend plan' : 'Change plan'}

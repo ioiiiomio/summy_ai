@@ -1,16 +1,31 @@
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { fmtNum } from '../utils'
 
-export function Kpi({
-  icon, label, value, note, tone = 'indigo',
-}: { icon: ReactNode; label: string; value: string; note?: string; tone?: 'indigo' | 'red' | 'lime' }) {
+/** "+12%" / "−3.4%" change over the last 30 days. Nothing when there is no baseline (null). */
+export function TrendBadge({ value }: { value: number | null | undefined }) {
+  if (value == null) return null
+  const down = value < 0
+  return (
+    <span className={`adm-trend ${down ? 'is-down' : 'is-up'}`} title="Change over the last 30 days">
+      {down ? <ArrowDown size={13} aria-hidden /> : <ArrowUp size={13} aria-hidden />}
+      {down ? '−' : '+'}{fmtNum(Math.abs(value))}%
+      <span className="sr-only"> in the last 30 days</span>
+    </span>
+  )
+}
+
+export function Kpi({ icon, label, value, trend }: { icon: ReactNode; label: string; value: string; trend?: number | null }) {
   return (
     <div className="adm-card adm-kpi">
-      <div className="adm-kpi-head">
-        <span className={`adm-kpi-icon adm-tone-${tone}`} aria-hidden>{icon}</span>
+      <span className="adm-kpi-icon" aria-hidden>{icon}</span>
+      <div className="adm-kpi-body">
         <span className="adm-kpi-label">{label}</span>
+        <div className="adm-kpi-row">
+          <span className="adm-kpi-value">{value}</span>
+          <TrendBadge value={trend} />
+        </div>
       </div>
-      <div className="adm-kpi-value">{value}</div>
-      {note && <div className="adm-kpi-note">{note}</div>}
     </div>
   )
 }
