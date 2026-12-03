@@ -72,55 +72,105 @@
       "login": "Log in",
       "start": "Get started"
     },
-    "badge": {
-      "audio": "Audio",
-      "transcript": "Transcript",
-      "insights": "Key insights"
+    "hero": {
+      "titleA": "Long recordings —",
+      "titleB": "into short, clear",
+      "titleHighlight": "summaries",
+      "text": "Upload audio — Summy transcribes the speech, picks out what matters and writes a short summary. Fast, accurate, in English, Russian and Kazakh."
     },
-    "heroA": "Turn long recordings into concise summaries",
-    "heroB": "with AI",
-    "heroText": "Upload an interview, lecture, meeting or podcast — SummyAI transcribes your audio, finds the most important parts, and creates a clear summary in English, Russian and Kazakh.",
     "ctaStart": "Get started for free",
     "ctaHow": "See how it works",
-    "chipImportant": "Important segments only",
-    "cardSummary": "AI Summary",
-    "features": {
-      "title": "Features",
-      "transcribe": "Transcribe with speaker detection",
-      "score": "Score importance (0–4)",
-      "compare": "Summarize & compare results",
-      "langs": "EN / RU / KK support"
+    "visual": {
+      "summary": "Summary"
     },
-    "audiences": {
-      "students": {
-        "title": "Students",
-        "text": "Turn lectures into key points"
+    "strip": {
+      "label": "What Summy does",
+      "transcribe": {
+        "title": "Transcription",
+        "text": "Speech to text with speaker detection"
       },
-      "researchers": {
-        "title": "Researchers",
-        "text": "Quickly review long interviews"
+      "score": {
+        "title": "Importance scoring",
+        "text": "Finds the key segments (0–⁠4)"
       },
-      "professionals": {
-        "title": "Professionals",
-        "text": "Save time on meetings and podcasts"
+      "summary": {
+        "title": "Summary",
+        "text": "A short summary of what matters"
       }
     },
     "how": {
       "title": "How it works",
+      "subtitle": "A few steps and you get a structured summary, even from a long recording.",
       "upload": {
-        "title": "1. Upload",
-        "text": "Drop an audio file up to 2 hours long — its language is detected automatically."
+        "title": "Upload audio",
+        "text": "An interview, lecture, meeting or podcast — up to 120 minutes."
       },
-      "score": {
-        "title": "2. Score",
-        "text": "Every segment of the transcript gets an importance score from 0 to 4."
+      "transcribe": {
+        "title": "Transcription",
+        "text": "We turn speech into text and tell the speakers apart."
+      },
+      "analyze": {
+        "title": "Analysis",
+        "text": "We score how important each segment is (0–⁠4)."
       },
       "summary": {
-        "title": "3. Summarize",
-        "text": "Only the important segments are summarized. Compare it with a summary of the full text."
+        "title": "Summary",
+        "text": "You get a short, accurate summary of the key points."
       }
     },
-    "footer": "SummyAI · Diploma project"
+    "features": {
+      "title": "What Summy can do",
+      "subtitle": "More than transcription — smart analysis and an easy way to work with audio.",
+      "speakers": {
+        "title": "Speaker detection",
+        "text": "Splits the recording by speaker automatically."
+      },
+      "importance": {
+        "title": "Importance scoring (0–⁠4)",
+        "text": "AI highlights the most meaningful parts of the recording."
+      },
+      "smartSummary": {
+        "title": "Smart summary",
+        "text": "Short, structured content."
+      },
+      "languages": {
+        "title": "Three languages",
+        "text": "English, Russian and Kazakh — detected automatically."
+      },
+      "fast": {
+        "title": "Fast processing",
+        "text": "Built for long recordings (up to 2 hours)."
+      }
+    },
+    "mock": {
+      "newRecording": "New recording",
+      "title": "Expert interview",
+      "transcript": "Transcript",
+      "summary": "Summary",
+      "keyPoints": "Key takeaways",
+      "topics": "Main topics"
+    },
+    "audiences": {
+      "title": "Who Summy is for",
+      "subtitle": "Save time and focus on what matters — in study, work and research.",
+      "students": {
+        "title": "Students",
+        "text": "Turn lectures and seminars into short notes."
+      },
+      "researchers": {
+        "title": "Researchers",
+        "text": "Analyse interviews and field materials quickly."
+      },
+      "professionals": {
+        "title": "Professionals",
+        "text": "Capture key decisions from meetings, calls and podcasts."
+      }
+    },
+    "banner": {
+      "title": "Try Summy for free",
+      "text": "Upload your first recording and get a summary in minutes."
+    },
+    "footer": "Summy · Diploma project"
   },
   "auth": {
     "loginTitle": "Welcome back",
