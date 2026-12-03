@@ -1,18 +1,25 @@
+import fullLogoUrl from '../assets/summy-full-logo.svg'
+import iconUrl from '../assets/summy-icon.svg'
+
+/** viewBox of summy-full-logo.svg: 1010 x 266 */
+const FULL_RATIO = 1010 / 266
+
+/** The waveform icon alone (square). Decorative: put the name in the surrounding link's aria-label. */
 export function LogoMark({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <g stroke="#2d2dd0" strokeWidth="3" strokeLinecap="round">
-        <path d="M5 13v6" /><path d="M10 8v16" /><path d="M16 3v26" /><path d="M22 9v14" /><path d="M27 13v6" />
-      </g>
-    </svg>
-  )
+  return <img src={iconUrl} width={size} height={size} alt="" aria-hidden="true" style={{ display: 'block' }} />
 }
 
+/**
+ * Icon + "Summy" wordmark. `size` keeps the old meaning (height of the old icon), so existing call sites
+ * keep the same visual weight; the image itself is a bit taller because the wordmark has a descender (y).
+ * Width and height are set explicitly so the layout does not jump while the SVG loads.
+ */
 export function Logo({ size = 28 }: { size?: number }) {
+  const height = Math.round(size * 1.15)
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontWeight: 750, fontSize: size * 0.85, letterSpacing: '-0.02em', color: 'var(--text)' }}>
-      <LogoMark size={size} />
-      SummyAI
-    </span>
+    <img
+      src={fullLogoUrl} alt="Summy" height={height} width={Math.round(height * FULL_RATIO)}
+      style={{ display: 'block' }}
+    />
   )
 }

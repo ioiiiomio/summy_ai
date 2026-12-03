@@ -125,6 +125,65 @@ export default function UploadPage() {
       <form className="card upload-card" onSubmit={submit} noValidate>
         <input id={inputId} className="sr-only upload-input" type="file" accept={ACCEPT} onChange={onInput} disabled={uploading} />
 
+        <div className="upload-grid">
+          <div className="field">
+            <label htmlFor="upload-title">{t('upload.fieldTitle')}</label>
+            <input
+              id="upload-title" className="input" value={title} maxLength={300} disabled={uploading}
+              placeholder={file ? stem(file.name) : t('upload.titlePlaceholder')} onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+
+          <fieldset className="upload-fieldset" disabled={uploading}>
+            <legend className="label">{t('upload.language')}</legend>
+            <div className="upload-lang-row">
+              <div className="upload-pills">
+                {LANGS.map((l) => (
+                  <label key={l} className={`upload-pill ${lang === l ? 'selected' : ''}`}>
+                    <input type="radio" name="lang" value={l} checked={lang === l} onChange={() => setLang(l)} className="sr-only" />
+                    <span>{t(`lang.${l}`)}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="muted upload-lang-hint">{t(lang === 'auto' ? 'upload.languageHintAuto' : 'upload.languageHintManual')}</p>
+            </div>
+          </fieldset>
+        </div>
+
+        <fieldset className="upload-fieldset" disabled={uploading}>
+          <legend className="label">{t('upload.mode')}</legend>
+          <div className="upload-modes">
+            {MODES.map((m) => {
+              const locked = m === 'both' && !compareAllowed
+              return (
+                <label key={m} className={`upload-mode ${mode === m ? 'selected' : ''} ${locked ? 'locked' : ''}`}>
+                  <input
+                    type="radio" name="mode" value={m} checked={mode === m} disabled={locked}
+                    onChange={() => setMode(m)} className="sr-only"
+                  />
+                  <span className="upload-mode-name">{t(`mode.${m}`)}{locked && <Lock size={14} aria-hidden />}</span>
+                  <span className="muted upload-mode-text">{t(`upload.modeText.${m}`)}</span>
+                  {locked && <span className="badge badge-warning">{t('upload.compareLocked')}</span>}
+                </label>
+              )
+            })}
+          </div>
+        </fieldset>
+
+        {showThreshold && (
+          <div className="field">
+            <label htmlFor="upload-threshold">{t('upload.threshold')}: <strong>{threshold}</strong></label>
+            <input
+              id="upload-threshold" type="range" min={0} max={4} step={1} value={threshold} disabled={uploading}
+              onChange={(e) => setThreshold(Number(e.target.value))} className="upload-range"
+              aria-valuetext={String(threshold)}
+            />
+            <div className="upload-ticks" aria-hidden>{[0, 1, 2, 3, 4].map((n) => <span key={n}>{n}</span>)}</div>
+            <span className="muted" style={{ fontSize: 13 }}>{t('upload.thresholdHelp', { score: threshold })}</span>
+          </div>
+        )}
+
+        {/* the file comes last: choose the settings first, then drop the recording right above the start button */}
         {!file ? (
           <label
             htmlFor={inputId}
@@ -165,62 +224,6 @@ export default function UploadPage() {
           <div className="alert alert-warning" role="status">
             <AlertTriangle size={16} aria-hidden style={{ verticalAlign: -3, marginRight: 6 }} />
             <strong>{t('upload.planWarningTitle')}: </strong>{planWarning}
-          </div>
-        )}
-
-        <div className="upload-grid">
-          <div className="field">
-            <label htmlFor="upload-title">{t('upload.fieldTitle')}</label>
-            <input
-              id="upload-title" className="input" value={title} maxLength={300} disabled={uploading}
-              placeholder={file ? stem(file.name) : t('upload.titlePlaceholder')} onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
-
-          <fieldset className="upload-fieldset" disabled={uploading}>
-            <legend className="label">{t('upload.language')}</legend>
-            <div className="upload-pills">
-              {LANGS.map((l) => (
-                <label key={l} className={`upload-pill ${lang === l ? 'selected' : ''}`}>
-                  <input type="radio" name="lang" value={l} checked={lang === l} onChange={() => setLang(l)} className="sr-only" />
-                  <span>{t(`lang.${l}`)}</span>
-                </label>
-              ))}
-            </div>
-            <p className="muted upload-lang-hint">{t(lang === 'auto' ? 'upload.languageHintAuto' : 'upload.languageHintManual')}</p>
-          </fieldset>
-        </div>
-
-        <fieldset className="upload-fieldset" disabled={uploading}>
-          <legend className="label">{t('upload.mode')}</legend>
-          <div className="upload-modes">
-            {MODES.map((m) => {
-              const locked = m === 'both' && !compareAllowed
-              return (
-                <label key={m} className={`upload-mode ${mode === m ? 'selected' : ''} ${locked ? 'locked' : ''}`}>
-                  <input
-                    type="radio" name="mode" value={m} checked={mode === m} disabled={locked}
-                    onChange={() => setMode(m)} className="sr-only"
-                  />
-                  <span className="upload-mode-name">{t(`mode.${m}`)}{locked && <Lock size={14} aria-hidden />}</span>
-                  <span className="muted upload-mode-text">{t(`upload.modeText.${m}`)}</span>
-                  {locked && <span className="badge badge-warning">{t('upload.compareLocked')}</span>}
-                </label>
-              )
-            })}
-          </div>
-        </fieldset>
-
-        {showThreshold && (
-          <div className="field">
-            <label htmlFor="upload-threshold">{t('upload.threshold')}: <strong>{threshold}</strong></label>
-            <input
-              id="upload-threshold" type="range" min={0} max={4} step={1} value={threshold} disabled={uploading}
-              onChange={(e) => setThreshold(Number(e.target.value))} className="upload-range"
-              aria-valuetext={String(threshold)}
-            />
-            <div className="upload-ticks" aria-hidden>{[0, 1, 2, 3, 4].map((n) => <span key={n}>{n}</span>)}</div>
-            <span className="muted" style={{ fontSize: 13 }}>{t('upload.thresholdHelp', { score: threshold })}</span>
           </div>
         )}
 

@@ -54,7 +54,9 @@
 .shell-usage:hover { text-decoration: none; background: var(--surface-3); }
 .shell-main { min-width: 0; display: flex; flex-direction: column; }
 .shell-topbar { display: flex; align-items: center; gap: 12px; padding: 14px 32px; }
-.shell-content { padding: 8px 32px 48px; width: 100%; max-width: 1180px; margin: 0 auto; flex: 1; }
+/* pages start right next to the sidebar and use the full width; the cap only stops very wide screens (4K) from
+   stretching forms edge to edge, and it is left-aligned, not centred */
+.shell-content { padding: 8px 32px 48px; width: 100%; max-width: 1480px; flex: 1; }
 .shell-menu { position: relative; }
 .shell-user-btn { display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--border-strong); font-weight: 600; }
 .shell-user-btn:hover { background: var(--surface-3); }
@@ -124,7 +126,7 @@
 }
 
 /* ---------- upload ---------- */
-.upload { display: grid; gap: 22px; max-width: 860px; margin: 0 auto; }
+.upload { display: grid; gap: 22px; }
 .upload-card { display: grid; gap: 22px; padding: 28px; }
 .upload-input:focus-visible + .upload-drop { box-shadow: var(--focus); }
 .upload-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 44px 24px; border: 2px dashed var(--border-strong); border-radius: 22px; background: var(--surface-2); text-align: center; cursor: pointer; transition: background .15s, border-color .15s; }
@@ -135,14 +137,16 @@
 .upload-file-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--indigo-soft); color: var(--indigo); flex: none; }
 .upload-file-info { display: grid; min-width: 0; flex: 1; }
 .upload-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.upload-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+/* title and language each get a full-width row: four language pills + their hint do not fit in half the card */
+.upload-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .upload-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
 .upload-fieldset legend { padding: 0; margin-bottom: 6px; }
-.upload-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.upload-lang-row { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+.upload-pills { display: flex; gap: 8px; flex-wrap: wrap; flex: none; max-width: 100%; }
 .upload-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong); background: var(--surface); font-weight: 600; cursor: pointer; }
 .upload-pill:hover { background: var(--surface-3); }
 .upload-pill.selected { background: var(--lime); border-color: transparent; }
-.upload-lang-hint { margin: 8px 0 0; font-size: 13px; line-height: 1.45; max-width: 46ch; }
+.upload-lang-hint { margin: 0; flex: 1 1 240px; font-size: 13px; line-height: 1.45; max-width: 52ch; }
 .upload-pill:focus-within, .upload-mode:focus-within { box-shadow: var(--focus); }
 .upload-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .upload-mode { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--border-strong); background: var(--surface); cursor: pointer; min-width: 0; }
@@ -156,7 +160,7 @@
 .upload-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .upload-usage { font-size: 14px; flex: 1; min-width: 200px; }
 @media (max-width: 1000px) {
-  .upload-grid, .upload-modes { grid-template-columns: 1fr; }
+  .upload-modes { grid-template-columns: 1fr; }
 }
 
 /* ---------- processing / job page ---------- */
@@ -194,7 +198,7 @@
 .history-actions { text-align: right; width: 1%; }
 
 /* ---------- profile ---------- */
-.profile { display: grid; gap: 20px; max-width: 980px; margin: 0 auto; width: 100%; }
+.profile { display: grid; gap: 20px; width: 100%; }
 .profile-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .profile-facts { display: flex; gap: 28px; margin: 0 0 0 auto; flex-wrap: wrap; }
 .profile-facts dt { font-size: 13px; color: var(--text-faint); }
