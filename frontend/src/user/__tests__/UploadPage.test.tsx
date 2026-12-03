@@ -79,6 +79,24 @@ describe('UploadPage', () => {
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   })
 
+  it('defaults to automatic language detection and sends lang=auto', async () => {
+    mockedUpload.mockResolvedValue({ job_id: 'abc-123' })
+    renderWithProviders(<UploadPage />)
+    expect(screen.getByRole('radio', { name: 'Auto-detect' })).toBeChecked()
+    expect(screen.getByText(/recognise English, Russian or Kazakh/i)).toBeInTheDocument()
+    pick('lecture.mp3')
+    await waitFor(() => expect(screen.getByRole('button', { name: /start summarizing/i })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: /start summarizing/i }))
+    await waitFor(() => expect(mockedUpload).toHaveBeenCalledTimes(1))
+    expect(mockedUpload.mock.calls[0][0].get('lang')).toBe('auto')
+  })
+
+  it('explains what a manual language choice does', async () => {
+    renderWithProviders(<UploadPage />)
+    await userEvent.click(screen.getByRole('radio', { name: 'Қазақша' }))
+    expect(screen.getByText(/transcribed as this language/i)).toBeInTheDocument()
+  })
+
   it('uploads with the chosen options and navigates to the job page', async () => {
     mockedUpload.mockResolvedValue({ job_id: 'abc-123' })
     renderWithProviders(<UploadPage />, { me: makeMe({ plan: PRO_PLAN, minutes_left: 590 }) })

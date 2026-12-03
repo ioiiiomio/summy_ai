@@ -20,9 +20,11 @@
     "language": "Language"
   },
   "lang": {
+    "auto": "Auto-detect",
     "en": "English",
     "ru": "Русский",
-    "kk": "Қазақша"
+    "kk": "Қазақша",
+    "autoShort": "auto"
   },
   "errors": {
     "network_error": "Can't reach the server. Check your connection and try again.",
@@ -107,7 +109,7 @@
       "title": "How it works",
       "upload": {
         "title": "1. Upload",
-        "text": "Drop an audio file up to 2 hours long and choose its language."
+        "text": "Drop an audio file up to 2 hours long — its language is detected automatically."
       },
       "score": {
         "title": "2. Score",
@@ -189,7 +191,9 @@
     "finishing": "Finishing upload…",
     "cancelUpload": "Cancel upload",
     "usage": "{{left}} min left this month · files up to {{max}} min on the {{plan}} plan",
-    "planWarningTitle": "Heads up"
+    "planWarningTitle": "Heads up",
+    "languageHintAuto": "We'll recognise English, Russian or Kazakh from the recording itself. If the speakers switch between languages, pick the main one yourself.",
+    "languageHintManual": "The recording will be transcribed as this language. Not sure? Choose Auto-detect."
   },
   "processing": {
     "steps": {
@@ -217,7 +221,9 @@
     "deleteTitle": "Delete this recording?",
     "deleteText": "The audio, transcript and summaries will be permanently removed.",
     "connectionLost": "Connection lost — trying to reconnect…",
-    "loadError": "Could not load this recording."
+    "loadError": "Could not load this recording.",
+    "langDetectedTitle": "Language detected automatically ({{pct}} confidence)",
+    "langLowConfidence": "The language was detected as {{lang}}, but with low confidence ({{pct}}). If the transcript looks wrong, upload the file again and choose the language yourself."
   },
   "status": {
     "queued": "Queued",

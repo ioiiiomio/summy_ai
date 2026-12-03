@@ -11,7 +11,7 @@ export type JobFixture = Schemas['JobOut']
 
 export function makeJob(over: Partial<JobFixture> = {}): JobFixture {
   return {
-    id: 'job-1', title: 'Marketing lecture', lang: 'en', mode: 'filtered', threshold: 2, status: 'done', progress: 100,
+    id: 'job-1', title: 'Marketing lecture', lang: 'en', lang_confidence: null, mode: 'filtered', threshold: 2, status: 'done', progress: 100,
     error: null, duration_sec: 160, created_at: '2026-11-26T10:00:00Z', started_at: null, finished_at: null, ...over,
   }
 }

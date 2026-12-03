@@ -6,6 +6,7 @@ Models load on the first job and stay in GPU memory for the life of the worker p
 CLI (inside the GPU worker container):
     python -m pipeline.real prefetch                              # download + load every model once (smoke test)
     python -m pipeline.real run audio.mp3 --lang kk --mode both   # run one file, print the JSON result
+    python -m pipeline.real run audio.mp3 --lang auto             # detect en / ru / kk first (needs "auto" in __main__ choices)
 """
 from __future__ import annotations
 
@@ -18,6 +19,8 @@ from . import asr, scorer, summarizer
 from .config import RealPipelineConfig, load_config
 
 log = logging.getLogger(__name__)
+
+AUTO_LANG = "auto"  # the job lets the pipeline detect en / ru / kk from the audio
 
 
 def _stage_progress(on_progress: ProgressCallback | None, stage: str):
@@ -50,7 +53,7 @@ def run_pipeline(
     threshold: int = 2,
     on_progress: ProgressCallback | None = None,
 ) -> PipelineResult:
-    if lang not in summarizer.LANG_NAMES:
+    if lang != AUTO_LANG and lang not in summarizer.LANG_NAMES:
         raise PipelineError("transcribing", f"unsupported language: {lang}")
     if mode not in ("filtered", "baseline", "both"):
         raise PipelineError("transcribing", f"unsupported mode: {mode}")
@@ -63,7 +66,25 @@ def run_pipeline(
     timings: dict[str, float] = {}
     use_scores = mode in ("filtered", "both")
 
-    # 0. load every model this job needs BEFORE the stage timers start: otherwise the first job after a worker
+    # 0a. lang="auto": detect the language first, because the aligner, the scorer and the summary prompt depend on it.
+    #     Only Whisper is needed for that. Detection time is added to the transcribing stage (same model, same status).
+    audio = None
+    detect_sec = 0.0
+    language_confidence: float | None = None
+    if lang == AUTO_LANG:
+        try:
+            asr.load_whisper(cfg)
+        except Exception as exc:
+            raise _wrap("transcribing", exc) from exc
+        t0 = time.perf_counter()
+        try:
+            audio = asr.load_audio(audio_path)
+            lang, language_confidence = asr.detect_language(audio, cfg)
+        except Exception as exc:
+            raise _wrap("transcribing", exc) from exc
+        detect_sec = time.perf_counter() - t0
+
+    # 0b. load every model this job needs BEFORE the stage timers start: otherwise the first job after a worker
     #    (re)start would count model download / loading time as transcribing / summarizing time
     t0 = time.perf_counter()
     for stage, load in (
@@ -80,10 +101,10 @@ def run_pipeline(
     # 1. transcription + alignment + diarization
     t0 = time.perf_counter()
     try:
-        raw, duration = asr.transcribe(audio_path, lang, cfg, _stage_progress(on_progress, "transcribing"))
+        raw, duration = asr.transcribe(audio_path, lang, cfg, _stage_progress(on_progress, "transcribing"), audio=audio)
     except Exception as exc:
         raise _wrap("transcribing", exc) from exc
-    timings["transcribing"] = round(time.perf_counter() - t0, 3)
+    timings["transcribing"] = round(time.perf_counter() - t0 + detect_sec, 3)
     if not raw:
         raise PipelineError("transcribing", "no speech was recognized in the recording")
 
@@ -123,7 +144,8 @@ def run_pipeline(
         raise _wrap("summarizing", exc) from exc
 
     return PipelineResult(
-        language=lang,
+        language=lang,  # the detected language when the job asked for "auto"
+        language_confidence=language_confidence,  # None when the user chose the language
         duration_sec=round(duration, 2),
         segments=segments,
         summaries=summaries,

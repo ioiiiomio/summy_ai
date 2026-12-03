@@ -30,6 +30,8 @@ log = logging.getLogger(__name__)
 
 ALLOWED_EXT = {".mp3", ".wav", ".m4a", ".ogg", ".flac"}
 LANGS = {"en", "ru", "kk"}
+AUTO_LANG = "auto"  # the worker detects en / ru / kk from the audio and stores the result in jobs.lang
+JOB_LANGS = LANGS | {AUTO_LANG}  # what a new job may ask for
 MODES = {"filtered", "baseline", "both"}
 EXPORT_FORMATS = tuple(export_service.CONTENT_TYPES)
 _CHUNK = 1024 * 1024
@@ -198,8 +200,8 @@ def _check_mode(mode: str) -> None:
 
 
 def _check_params(lang: str, mode: str, threshold: int) -> None:
-    if lang not in LANGS:
-        raise AppError(422, "invalid_language", f"lang must be one of {sorted(LANGS)}")
+    if lang not in JOB_LANGS:
+        raise AppError(422, "invalid_language", f"lang must be one of {sorted(JOB_LANGS)}")
     _check_mode(mode)
     if not 0 <= threshold <= 4:
         raise AppError(422, "invalid_threshold", "threshold must be between 0 and 4")

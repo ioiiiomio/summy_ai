@@ -142,6 +142,7 @@
 .upload-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong); background: var(--surface); font-weight: 600; cursor: pointer; }
 .upload-pill:hover { background: var(--surface-3); }
 .upload-pill.selected { background: var(--lime); border-color: transparent; }
+.upload-lang-hint { margin: 8px 0 0; font-size: 13px; line-height: 1.45; max-width: 46ch; }
 .upload-pill:focus-within, .upload-mode:focus-within { box-shadow: var(--focus); }
 .upload-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .upload-mode { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--border-strong); background: var(--surface); cursor: pointer; min-width: 0; }

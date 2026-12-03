@@ -20,7 +20,10 @@ class Job(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(300))
-    lang: Mapped[str] = mapped_column(String(2))
+    # en | ru | kk, or "auto" until the worker has detected the language (then replaced by the detected one)
+    lang: Mapped[str] = mapped_column(String(4))
+    # set only for auto-detected jobs: the detected language's share among en / ru / kk (0-1); NULL = chosen by the user
+    lang_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     mode: Mapped[str] = mapped_column(String(16))
     threshold: Mapped[int] = mapped_column(Integer, default=2)
     status: Mapped[str] = mapped_column(String(16), default="queued", index=True)

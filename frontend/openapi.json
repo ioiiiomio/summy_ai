@@ -1457,9 +1457,23 @@
             "enum": [
               "en",
               "ru",
-              "kk"
+              "kk",
+              "auto"
             ],
-            "title": "Lang"
+            "title": "Lang",
+            "description": "en | ru | kk; \"auto\" until the worker has detected the language"
+          },
+          "lang_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lang Confidence",
+            "description": "auto-detected jobs only: share of the detected language among en/ru/kk (0-1); null = chosen by the user"
           },
           "mode": {
             "type": "string",
@@ -1576,6 +1590,7 @@
           "id",
           "title",
           "lang",
+          "lang_confidence",
           "mode",
           "threshold",
           "status",
@@ -2024,7 +2039,8 @@
           },
           "lang": {
             "type": "string",
-            "title": "Lang"
+            "title": "Lang",
+            "description": "en | ru | kk | auto (detect from the audio)"
           },
           "mode": {
             "type": "string",
@@ -2139,7 +2155,8 @@
           },
           "lang": {
             "type": "string",
-            "title": "Lang"
+            "title": "Lang",
+            "description": "en | ru | kk | auto (detect from the audio)"
           },
           "mode": {
             "type": "string",
@@ -2200,9 +2217,23 @@
             "enum": [
               "en",
               "ru",
-              "kk"
+              "kk",
+              "auto"
             ],
-            "title": "Lang"
+            "title": "Lang",
+            "description": "en | ru | kk; \"auto\" until the worker has detected the language"
+          },
+          "lang_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lang Confidence",
+            "description": "auto-detected jobs only: share of the detected language among en/ru/kk (0-1); null = chosen by the user"
           },
           "mode": {
             "type": "string",
@@ -2292,6 +2323,7 @@
           "id",
           "title",
           "lang",
+          "lang_confidence",
           "mode",
           "threshold",
           "status",

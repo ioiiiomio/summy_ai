@@ -427,9 +427,15 @@ export interface components {
             title: string;
             /**
              * Lang
+             * @description en | ru | kk; "auto" until the worker has detected the language
              * @enum {string}
              */
-            lang: "en" | "ru" | "kk";
+            lang: "en" | "ru" | "kk" | "auto";
+            /**
+             * Lang Confidence
+             * @description auto-detected jobs only: share of the detected language among en/ru/kk (0-1); null = chosen by the user
+             */
+            lang_confidence: number | null;
             /**
              * Mode
              * @enum {string}
@@ -633,7 +639,10 @@ export interface components {
         Body_create_job_api_jobs_post: {
             /** File */
             file: string;
-            /** Lang */
+            /**
+             * Lang
+             * @description en | ru | kk | auto (detect from the audio)
+             */
             lang: string;
             /** Mode */
             mode: string;
@@ -683,7 +692,10 @@ export interface components {
             upload_key: string;
             /** Filename */
             filename: string;
-            /** Lang */
+            /**
+             * Lang
+             * @description en | ru | kk | auto (detect from the audio)
+             */
             lang: string;
             /** Mode */
             mode: string;
@@ -711,9 +723,15 @@ export interface components {
             title: string;
             /**
              * Lang
+             * @description en | ru | kk; "auto" until the worker has detected the language
              * @enum {string}
              */
-            lang: "en" | "ru" | "kk";
+            lang: "en" | "ru" | "kk" | "auto";
+            /**
+             * Lang Confidence
+             * @description auto-detected jobs only: share of the detected language among en/ru/kk (0-1); null = chosen by the user
+             */
+            lang_confidence: number | null;
             /**
              * Mode
              * @enum {string}

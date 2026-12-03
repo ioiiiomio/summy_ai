@@ -130,6 +130,9 @@ def run_job(job_id: uuid.UUID, storage: Storage | None = None, pipeline=None) ->
             job = db.get(Job, job_id)
             if job is None:  # deleted while processing: drop the result
                 return "missing"
+            if job.lang == "auto":  # replace the placeholder with what the pipeline detected, before save_result logs it
+                job.lang = result.language
+                job.lang_confidence = getattr(result, "language_confidence", None)
             save_result(db, job, result)
         return "done"
     except PipelineError as exc:

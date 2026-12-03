@@ -13,26 +13,27 @@ import { uploadJob } from './uploadJob'
 import { ACCEPT, MAX_AUDIO_MINUTES, MAX_UPLOAD_MB, checkDuration, checkFile, stem, type RuleViolation } from './uploadRules'
 import './user.css'
 
-type Lang = 'en' | 'ru' | 'kk'
+type Lang = 'auto' | 'en' | 'ru' | 'kk'
 type Mode = 'filtered' | 'baseline' | 'both'
-const LANGS: Lang[] = ['en', 'ru', 'kk']
+// 'auto' = the worker detects en / ru / kk from the audio. It is the default: a wrong manual pick forces Whisper
+// into the wrong language and ruins the transcript, while the interface language says nothing about the recording.
+const LANGS: Lang[] = ['auto', 'en', 'ru', 'kk']
 const MODES: Mode[] = ['filtered', 'baseline', 'both']
 
 export default function UploadPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { user, refresh } = useAuth()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const inputId = useId()
   const abortRef = useRef<AbortController | null>(null)
 
-  const uiLang = (i18n.resolvedLanguage ?? 'en').slice(0, 2)
   const [file, setFile] = useState<File | null>(null)
   const [duration, setDuration] = useState<number | null | undefined>(undefined) // undefined = still reading
   const [violation, setViolation] = useState<RuleViolation | null>(null)
   const [dragging, setDragging] = useState(false)
   const [title, setTitle] = useState('')
-  const [lang, setLang] = useState<Lang>((LANGS as string[]).includes(uiLang) ? (uiLang as Lang) : 'en')
+  const [lang, setLang] = useState<Lang>('auto')
   const [mode, setMode] = useState<Mode>('filtered')
   const [threshold, setThreshold] = useState(2)
   const [progress, setProgress] = useState<number | null>(null) // null = not uploading
@@ -186,6 +187,7 @@ export default function UploadPage() {
                 </label>
               ))}
             </div>
+            <p className="muted upload-lang-hint">{t(lang === 'auto' ? 'upload.languageHintAuto' : 'upload.languageHintManual')}</p>
           </fieldset>
         </div>
 

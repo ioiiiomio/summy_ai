@@ -49,6 +49,32 @@ describe('JobPage', () => {
     expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/retry'))).toBe(true)
   })
 
+  it('shows "Auto-detect" while the language is still being detected', async () => {
+    mockFetch((url) => (url === '/api/jobs/job-1' ? { body: makeJob({ status: 'transcribing', progress: 10, lang: 'auto' }) } : undefined))
+    render()
+    expect(await screen.findByText('Auto-detect')).toBeInTheDocument()
+  })
+
+  it('marks an auto-detected language and warns when the detection was unsure', async () => {
+    mockFetch((url) => (url === '/api/jobs/job-1' ? { body: makeJob({ lang: 'kk', lang_confidence: 0.48 }) } : undefined))
+    render()
+    expect(await screen.findByText('KK · auto')).toHaveAttribute('title', 'Language detected automatically (48% confidence)')
+    expect(screen.getByTestId('lang-low-confidence')).toHaveTextContent(/detected as Қазақша, but with low confidence \(48%\)/)
+  })
+
+  it('does not warn when the detection was confident or the user chose the language', async () => {
+    mockFetch((url) => (url === '/api/jobs/job-1' ? { body: makeJob({ lang: 'ru', lang_confidence: 0.93 }) } : undefined))
+    const { unmount } = render()
+    expect(await screen.findByText('RU · auto')).toBeInTheDocument()
+    expect(screen.queryByTestId('lang-low-confidence')).not.toBeInTheDocument()
+    unmount()
+
+    mockFetch((url) => (url === '/api/jobs/job-1' ? { body: makeJob({ lang: 'ru', lang_confidence: null }) } : undefined))
+    render()
+    expect(await screen.findByText('RU')).toBeInTheDocument()
+    expect(screen.queryByTestId('lang-low-confidence')).not.toBeInTheDocument()
+  })
+
   it('shows a friendly state when the job does not exist', async () => {
     mockFetch(() => ({ status: 404, body: { code: 'job_not_found', message: 'Job not found.' } }))
     render()

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileX, RotateCcw, Trash2, WifiOff, XCircle } from 'lucide-react'
+import { AlertTriangle, FileX, RotateCcw, Trash2, WifiOff, XCircle } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -9,12 +9,29 @@ import { useAuth } from '../auth/AuthContext'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { formatDuration } from '../ui/format'
 import { StatusBadge } from '../ui/StatusBadge'
-import { JOBS_KEY, deleteJob, fetchJob, isActive, jobKey, retryJob } from './jobsApi'
+import { JOBS_KEY, deleteJob, fetchJob, isActive, jobKey, retryJob, type Job } from './jobsApi'
 import ProcessingView from './ProcessingView'
 import './user.css'
 
 // The real Results screen is built separately (src/user/results); loaded only for finished jobs.
 const ResultsView = lazy(() => import('./results/ResultsView'))
+
+/** Below this share among en / ru / kk the auto-detected language is flagged (an even 3-way split is 0.33). */
+const LOW_LANG_CONFIDENCE = 0.6
+const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
+
+/** "RU", "RU · auto" when the worker detected it, or "Auto-detect" while it is still pending. */
+function LangBadge({ lang, confidence }: { lang: Job['lang']; confidence: number | null }) {
+  const { t } = useTranslation()
+  if (lang === 'auto') return <span className="badge">{t('lang.auto')}</span>
+  if (confidence === null) return <span className="badge">{lang.toUpperCase()}</span>
+  const title = t('processing.langDetectedTitle', { pct: percent(confidence) })
+  return (
+    <span className="badge" title={title} aria-label={`${t(`lang.${lang}`)}. ${title}`}>
+      {lang.toUpperCase()} · {t('lang.autoShort')}
+    </span>
+  )
+}
 
 function ResultsSkeleton() {
   return (
@@ -97,7 +114,7 @@ export default function JobPage() {
           <div className="job-meta">
             <StatusBadge status={job.status} />
             <span className="muted">{formatDuration(job.duration_sec)}</span>
-            <span className="badge">{job.lang.toUpperCase()}</span>
+            <LangBadge lang={job.lang} confidence={job.lang_confidence} />
             <span className="badge badge-info">{t(`mode.${job.mode}`)}</span>
           </div>
         </div>
@@ -108,6 +125,13 @@ export default function JobPage() {
 
       {query.isError && (
         <div className="alert alert-info" role="status"><WifiOff size={16} aria-hidden style={{ verticalAlign: -3, marginRight: 6 }} />{t('processing.connectionLost')}</div>
+      )}
+
+      {job.status === 'done' && job.lang !== 'auto' && job.lang_confidence !== null && job.lang_confidence < LOW_LANG_CONFIDENCE && (
+        <div className="alert alert-warning" role="status" data-testid="lang-low-confidence">
+          <AlertTriangle size={16} aria-hidden style={{ verticalAlign: -3, marginRight: 6 }} />
+          {t('processing.langLowConfidence', { lang: t(`lang.${job.lang}`), pct: percent(job.lang_confidence) })}
+        </div>
       )}
 
       {isActive(job.status) && <ProcessingView job={job} />}

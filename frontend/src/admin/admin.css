@@ -161,6 +161,7 @@
 .adm-lang-en { background: #e6e9ff; color: #2b36b8; }
 .adm-lang-ru { background: #e1ecff; color: #1d4fa8; }
 .adm-lang-kk { background: #fff0c9; color: #8a5300; }
+.adm-lang-auto { background: #eef0f3; color: #4a5160; }
 .adm-mode { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 650; }
 .adm-mode-filtered { background: var(--indigo-soft); color: #3636b8; }
 .adm-mode-baseline { background: #dff0ff; color: #1b5d93; }

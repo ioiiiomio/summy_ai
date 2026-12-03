@@ -25,7 +25,7 @@ export function makeMe(over: Partial<Me> = {}): Me {
 
 export function makeJob(over: Partial<Schemas['JobOut']> = {}): Schemas['JobOut'] {
   return {
-    id: 'job-1', title: 'Marketing lecture', lang: 'en', mode: 'filtered', threshold: 2, status: 'done', progress: 100, error: null,
+    id: 'job-1', title: 'Marketing lecture', lang: 'en', lang_confidence: null, mode: 'filtered', threshold: 2, status: 'done', progress: 100, error: null,
     duration_sec: 2900, created_at: '2026-11-28T10:00:00Z', started_at: '2026-11-28T10:00:05Z', finished_at: '2026-11-28T10:01:00Z', ...over,
   }
 }

@@ -47,8 +47,9 @@ export function SubStatusBadge({ sub }: { sub: Pick<Schemas['SubscriptionOut'], 
   return <span className="adm-badge adm-badge-neutral"><Ban size={14} aria-hidden />Cancelled</span>
 }
 
-const LANG_CLASS = { en: 'adm-lang-en', ru: 'adm-lang-ru', kk: 'adm-lang-kk' } as const
-export function LangBadge({ lang }: { lang: 'en' | 'ru' | 'kk' }) {
+const LANG_CLASS = { en: 'adm-lang-en', ru: 'adm-lang-ru', kk: 'adm-lang-kk', auto: 'adm-lang-auto' } as const
+/** `auto` = the worker has not detected the language yet. */
+export function LangBadge({ lang }: { lang: 'en' | 'ru' | 'kk' | 'auto' }) {
   return <span className={`adm-lang ${LANG_CLASS[lang]}`}>{lang.toUpperCase()}</span>
 }
 
